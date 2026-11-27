@@ -127,7 +127,7 @@ namespace GU_Tercero
             lblNombreUsuario.Name = "lblNombreUsuario";
             lblNombreUsuario.Size = new Size(64, 25);
             lblNombreUsuario.TabIndex = 2;
-            lblNombreUsuario.Text = "admin";
+            lblNombreUsuario.Text = "";
             picLogoMenu.Anchor = AnchorStyles.Bottom | AnchorStyles.Right;
             picLogoMenu.BackColor = Color.Transparent;
             picLogoMenu.Location = new Point(648, 410);

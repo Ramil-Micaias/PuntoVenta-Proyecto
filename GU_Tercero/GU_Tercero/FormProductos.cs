@@ -70,7 +70,7 @@ namespace Vista
             catch (Exception ex)
             {
                 MessageBox.Show(
-                    Idioma.Texto("Msg_ErrorProveedores", "Error al cargar los proveedores: ") + ex.Message,
+                    Idioma.Texto("Msg_ErrorProveedores", "Error al cargar los proveedores: ") + Errores.MensajeParaUsuario(ex),
                     Idioma.Texto("Titulo_Error", "Error"),
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Error
@@ -97,7 +97,7 @@ namespace Vista
             catch (Exception ex)
             {
                 MessageBox.Show(
-                    Idioma.Texto("Msg_ErrorCategorias", "Error al cargar las categorías: ") + ex.Message,
+                    Idioma.Texto("Msg_ErrorCategorias", "Error al cargar las categorías: ") + Errores.MensajeParaUsuario(ex),
                     Idioma.Texto("Titulo_Error", "Error"),
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Error
@@ -120,7 +120,7 @@ namespace Vista
             catch (Exception ex)
             {
                 MessageBox.Show(
-                    Idioma.Texto("Msg_ErrorProductos", "Error al cargar productos: ") + ex.Message,
+                    Idioma.Texto("Msg_ErrorProductos", "Error al cargar productos: ") + Errores.MensajeParaUsuario(ex),
                     Idioma.Texto("Titulo_Error", "Error"),
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Error
@@ -218,7 +218,7 @@ namespace Vista
             catch (Exception ex)
             {
                 MessageBox.Show(
-                    ex.Message,
+                    Errores.MensajeParaUsuario(ex),
                     Idioma.Texto("Titulo_Atencion", "Atención"),
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Warning
@@ -278,7 +278,7 @@ namespace Vista
             catch (Exception ex)
             {
                 MessageBox.Show(
-                    ex.Message,
+                    Errores.MensajeParaUsuario(ex),
                     Idioma.Texto("Titulo_Atencion", "Atención"),
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Warning
@@ -480,7 +480,7 @@ namespace Vista
             catch (Exception ex)
             {
                 MessageBox.Show(
-                    ex.Message,
+                    Errores.MensajeParaUsuario(ex),
                     Idioma.Texto("Titulo_Atencion", "Atención"),
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Warning
@@ -626,7 +626,7 @@ namespace Vista
             catch (Exception ex)
             {
                 MessageBox.Show(
-                    ex.Message,
+                    Errores.MensajeParaUsuario(ex),
                     Idioma.Texto("Titulo_Atencion", "Atención"),
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Warning
@@ -659,7 +659,7 @@ namespace Vista
             catch (Exception ex)
             {
                 MessageBox.Show(
-                    ex.Message,
+                    Errores.MensajeParaUsuario(ex),
                     Idioma.Texto("Titulo_Atencion", "Atención"),
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Warning
@@ -717,7 +717,7 @@ namespace Vista
             catch (Exception ex)
             {
                 MessageBox.Show(
-                    ex.Message,
+                    Errores.MensajeParaUsuario(ex),
                     Idioma.Texto("Titulo_Atencion", "Atención"),
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Warning

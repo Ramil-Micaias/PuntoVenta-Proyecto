@@ -147,7 +147,8 @@ CREATE OR ALTER PROCEDURE sp_RegistrarVenta
     @Id_Cliente INT = NULL,
     @Id_Usuario INT,
     @Id_MetodoPago INT,
-    @DescuentoPorcentaje DECIMAL(5,2) = 0,
+    -- importe del descuento: lo calcula la capa de negocio (Venta.CalcularDescuento), la base no lo vuelve a calcular
+    @Descuento DECIMAL(12,2) = 0,
     @Fecha DATETIME = NULL,
     @Detalles NVARCHAR(MAX),
     @Pagos NVARCHAR(MAX) = NULL
@@ -181,11 +182,9 @@ BEGIN
             RAISERROR('El usuario vendedor no es válido. Inicie sesión nuevamente.', 16, 1);
         END
 
-        IF @DescuentoPorcentaje IS NULL
-           OR @DescuentoPorcentaje < 0
-           OR @DescuentoPorcentaje > 100
+        IF @Descuento IS NULL OR @Descuento < 0
         BEGIN
-            RAISERROR('El descuento debe estar entre 0 y 100 por ciento.', 16, 1);
+            RAISERROR('El descuento no puede ser negativo.', 16, 1);
         END
 
         DECLARE @Detalle TABLE (
@@ -225,6 +224,27 @@ BEGIN
 
         DECLARE @MensajeError NVARCHAR(300);
 
+        -- el precio lo decide la base: si el que viene de la pantalla no es el precio actual del producto se rechaza
+        IF EXISTS (
+            SELECT 1
+            FROM @Detalle d
+            INNER JOIN Producto p ON p.Id_Producto = d.Id_Producto
+            WHERE d.Precio <> p.Precio_Venta
+        )
+        BEGIN
+            SELECT TOP 1 @MensajeError =
+                'El precio de "' + ISNULL(NULLIF(p.Nombre_Producto, ''), p.Descripcion) + '" fue modificado. ' +
+                'Precio actual: $' + FORMAT(p.Precio_Venta, 'N2', 'es-AR') + '. Actualice la venta e intente nuevamente.'
+            FROM @Detalle d
+            INNER JOIN Producto p ON p.Id_Producto = d.Id_Producto
+            WHERE d.Precio <> p.Precio_Venta
+            ORDER BY p.Nombre_Producto;
+
+            RAISERROR(@MensajeError, 16, 1);
+        END
+
+        -- UPDLOCK/HOLDLOCK bloquea los productos hasta el final de la transaccion: si otra caja vende
+        -- el mismo producto al mismo tiempo, espera a que esta venta termine y ve el stock ya descontado
         IF EXISTS (
             SELECT 1
             FROM (
@@ -232,7 +252,7 @@ BEGIN
                 FROM @Detalle
                 GROUP BY Id_Producto
             ) req
-            INNER JOIN Producto p ON p.Id_Producto = req.Id_Producto
+            INNER JOIN Producto p WITH (UPDLOCK, HOLDLOCK) ON p.Id_Producto = req.Id_Producto
             WHERE p.Stock_Actual < req.Requerido
         )
         BEGIN
@@ -264,7 +284,7 @@ BEGIN
             RAISERROR('El total de la venta debe ser mayor a cero.', 16, 1);
         END
 
-        SET @MontoDescuento = ROUND(@Subtotal * @DescuentoPorcentaje / 100, 2);
+        SET @MontoDescuento = @Descuento;
         SET @TotalNeto = @Subtotal - @MontoDescuento;
 
         IF @TotalNeto <= 0
@@ -369,6 +389,9 @@ BEGIN
         FROM @PagosVenta
         GROUP BY Id_MetodoPago;
 
+        -- se descuenta solo si queda stock, y se controla que se hayan descontado todos los productos
+        DECLARE @ProductosVendidos INT = (SELECT COUNT(DISTINCT Id_Producto) FROM @Detalle);
+
         UPDATE p
         SET p.Stock_Actual = p.Stock_Actual - req.Requerido
         FROM Producto p
@@ -376,7 +399,13 @@ BEGIN
             SELECT Id_Producto, SUM(Cantidad) AS Requerido
             FROM @Detalle
             GROUP BY Id_Producto
-        ) req ON p.Id_Producto = req.Id_Producto;
+        ) req ON p.Id_Producto = req.Id_Producto
+        WHERE p.Stock_Actual >= req.Requerido;
+
+        IF @@ROWCOUNT <> @ProductosVendidos
+        BEGIN
+            RAISERROR('Stock insuficiente: otro usuario vendió uno de los productos mientras se registraba la venta. Revise el stock e intente nuevamente.', 16, 1);
+        END
 
         COMMIT TRANSACTION;
 
@@ -396,5 +425,21 @@ BEGIN
             ROLLBACK TRANSACTION;
         THROW;
     END CATCH
+END
+GO
+
+-- precio de venta actual de los productos indicados (@Ids es una lista JSON, por ejemplo [1,5,8])
+CREATE OR ALTER PROCEDURE sp_ObtenerPreciosVenta
+    @Ids NVARCHAR(MAX)
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    SELECT
+        p.Id_Producto,
+        ISNULL(NULLIF(p.Nombre_Producto, ''), p.Descripcion) AS Producto,
+        p.Precio_Venta
+    FROM Producto p
+    INNER JOIN OPENJSON(@Ids) ids ON CAST(ids.[value] AS INT) = p.Id_Producto;
 END
 GO

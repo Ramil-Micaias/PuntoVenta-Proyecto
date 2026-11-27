@@ -58,32 +58,37 @@ namespace Vista
             txtBuscar.Focus();
         }
 
-        // para vender tiene que haber una caja abierta
+        // para vender tiene que haber una caja abierta. Si no se puede consultar el error sube,
+        // asi no se confunde un problema de conexion con "no hay caja abierta"
         private bool HayCajaAbierta()
         {
-            try
-            {
-                Caja? caja = gestorCaja.ObtenerCajaActual();
-                return caja != null && caja.Abierta;
-            }
-            catch
-            {
-                return false;
-            }
+            Caja? caja = gestorCaja.ObtenerCajaActual();
+            return caja != null && caja.Abierta;
         }
 
-        // muestra el aviso en rojo si la caja esta cerrada
+        // muestra el aviso en rojo si la caja esta cerrada o si no se pudo consultar
         private void AvisarSiNoHayCaja()
         {
-            if (HayCajaAbierta())
+            string aviso;
+
+            try
             {
-                return;
+                if (HayCajaAbierta())
+                {
+                    return;
+                }
+
+                aviso = "No hay una caja abierta. Abra la caja del día en \"Caja Diaria\" para poder vender.";
+            }
+            catch (Exception ex)
+            {
+                aviso = "No se pudo verificar el estado de la caja. " + Errores.MensajeParaUsuario(ex);
             }
 
             lblResultado.Visible = false;
             lblAyuda.Visible = true;
             lblAyuda.ForeColor = Color.FromArgb(239, 68, 68);
-            lblAyuda.Text = "No hay una caja abierta. Abra la caja del día en \"Caja Diaria\" para poder vender.";
+            lblAyuda.Text = aviso;
         }
 
         // formato de las grillas
@@ -162,7 +167,7 @@ namespace Vista
             catch (Exception ex)
             {
                 MessageBox.Show(
-                    "Error al cargar categorías: " + ex.Message,
+                    "Error al cargar categorías: " + Errores.MensajeParaUsuario(ex),
                     "Error",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Error
@@ -184,7 +189,7 @@ namespace Vista
             catch (Exception ex)
             {
                 MessageBox.Show(
-                    "Error al cargar métodos de pago: " + ex.Message,
+                    "Error al cargar métodos de pago: " + Errores.MensajeParaUsuario(ex),
                     "Error",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Error
@@ -223,7 +228,7 @@ namespace Vista
             catch (Exception ex)
             {
                 MessageBox.Show(
-                    "Error al buscar productos: " + ex.Message,
+                    "Error al buscar productos: " + Errores.MensajeParaUsuario(ex),
                     "Error",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Error
@@ -580,7 +585,24 @@ namespace Vista
                 return;
             }
 
-            if (!HayCajaAbierta())
+            bool hayCaja;
+
+            try
+            {
+                hayCaja = HayCajaAbierta();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(
+                    "No se pudo verificar el estado de la caja.\n" + Errores.MensajeParaUsuario(ex),
+                    "Error",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error
+                );
+                return;
+            }
+
+            if (!hayCaja)
             {
                 MessageBox.Show(
                     "No hay una caja abierta. Abra la caja del día en \"Caja Diaria\" antes de vender.",
@@ -689,15 +711,51 @@ namespace Vista
                     "Comprobante: " + (resultado.Comprobante ?? string.Empty) + " - Total: " + FormatoMoneda(resultado.Total) + "\n" +
                     "Pagos: " + detallePagos);
             }
+            catch (PrecioModificadoException ex)
+            {
+                ActualizarPreciosCarrito(ex.Cambios);
+            }
             catch (Exception ex)
             {
                 MessageBox.Show(
-                    ex.Message,
+                    Errores.MensajeParaUsuario(ex),
                     "Atención",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Warning
                 );
             }
+        }
+
+        // pone en el carrito los precios actuales y le avisa al usuario que productos cambiaron
+        private void ActualizarPreciosCarrito(List<PrecioModificado> cambios)
+        {
+            string detalle = string.Empty;
+
+            foreach (PrecioModificado cambio in cambios)
+            {
+                foreach (DataRow item in carrito.Rows)
+                {
+                    if (Convert.ToInt32(item["Id_Producto"]) == cambio.Id_Producto)
+                    {
+                        item["Precio_Unitario"] = cambio.Precio_Actual;
+                        item["Subtotal"] = Convert.ToInt32(item["Cantidad"]) * cambio.Precio_Actual;
+                    }
+                }
+
+                detalle += "\n• " + cambio.Producto + ": antes " + FormatoMoneda(cambio.Precio_Anterior)
+                    + ", ahora " + FormatoMoneda(cambio.Precio_Actual);
+            }
+
+            ActualizarResumen();
+            BuscarProductos();
+
+            MessageBox.Show(
+                "El precio de los siguientes productos fue modificado:" + detalle + "\n\n" +
+                "Se actualizó el carrito con los precios actuales. Revise el total y los pagos y vuelva a confirmar la venta.",
+                "Precio modificado",
+                MessageBoxButtons.OK,
+                MessageBoxIcon.Warning
+            );
         }
 
         // deja todo listo para una venta nueva

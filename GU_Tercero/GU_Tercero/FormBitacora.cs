@@ -49,6 +49,16 @@ namespace Vista
             dtpHoraDesde.Checked = false;
             dtpHoraHasta.Checked = false;
             CargarMovimientos();
+
+            if (GestorBitacora.MovimientosNoRegistrados > 0)
+            {
+                MessageBox.Show(
+                    GestorBitacora.MovimientosNoRegistrados + " movimiento(s) no se pudieron guardar en la bitácora durante esta sesión.\n"
+                    + "Quedaron registrados en el archivo:\n" + Errores.ARCHIVO_ERRORES,
+                    "Bitácora incompleta",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Warning);
+            }
         }
 
         // trae todos los movimientos y arma las columnas Antes y Despues en texto
@@ -71,7 +81,7 @@ namespace Vista
             }
             catch (Exception ex)
             {
-                MessageBox.Show(ex.Message, "Bitácora", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show(Errores.MensajeParaUsuario(ex), "Bitácora", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
         }
 
@@ -118,7 +128,7 @@ namespace Vista
             }
             catch (Exception ex)
             {
-                MessageBox.Show(ex.Message, "Bitácora", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show(Errores.MensajeParaUsuario(ex), "Bitácora", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
         }
 

@@ -72,7 +72,6 @@ namespace GU_Tercero
             UsuarioNegocio negocio = new UsuarioNegocio();
 
             negocio.CambiarPassword(usuarioLogueado.Id_Usuario, nuevaPasswordHash);
-            negocio.RegistrarHistorialPassword(usuarioLogueado.Id_Usuario, nuevaPasswordHash);
 
             usuarioLogueado.Debe_Cambiar_Password = false;
             usuarioLogueado.Es_Primer_Ingreso = false;

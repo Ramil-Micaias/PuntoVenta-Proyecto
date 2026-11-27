@@ -63,7 +63,7 @@ namespace Vista
             }
             catch (Exception ex)
             {
-                Avisar(ex.Message);
+                Avisar(Errores.MensajeParaUsuario(ex));
             }
         }
 

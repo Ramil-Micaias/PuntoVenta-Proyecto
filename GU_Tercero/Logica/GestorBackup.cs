@@ -16,12 +16,19 @@ namespace Logica
         // crea la carpeta por defecto si no existe y la devuelve
         public string ObtenerCarpetaPorDefecto()
         {
+            // si no se puede crear se propone igual: el usuario puede elegir otra carpeta,
+            // y al generar el backup se le avisa si no se puede escribir. El motivo queda en el archivo de errores
             try
             {
                 Directory.CreateDirectory(CARPETA_POR_DEFECTO);
             }
-            catch
+            catch (UnauthorizedAccessException ex)
             {
+                Errores.Registrar(ex);
+            }
+            catch (IOException ex)
+            {
+                Errores.Registrar(ex);
             }
             return CARPETA_POR_DEFECTO;
         }
@@ -29,11 +36,13 @@ namespace Logica
         // genera el backup, lo registra en la bitacora y devuelve el mensaje para mostrar
         public string GenerarBackup(string carpeta)
         {
+            Sesion.ExigirPermiso(CodigosPermiso.CONFIGURACION);
+
             if (string.IsNullOrWhiteSpace(carpeta))
-                throw new Exception("Debe elegir la carpeta donde guardar el backup.");
+                throw new ReglaNegocioException("Debe elegir la carpeta donde guardar el backup.");
 
             if (!Directory.Exists(carpeta))
-                throw new Exception("La carpeta elegida no existe.");
+                throw new ReglaNegocioException("La carpeta elegida no existe.");
 
             try
             {
@@ -49,12 +58,12 @@ namespace Logica
                 GestorBitacora.Registrar(GestorBitacora.BACKUP, "Error al generar el backup en " + carpeta + ".", GestorBitacora.CRITICA);
 
                 if (ex.Message.Contains("error 5"))
-                    throw new Exception("SQL Server no tiene permiso para escribir en esa carpeta. Elija otra, por ejemplo " + CARPETA_POR_DEFECTO + ".");
+                    throw new ReglaNegocioException("SQL Server no tiene permiso para escribir en esa carpeta. Elija otra, por ejemplo " + CARPETA_POR_DEFECTO + ".");
 
                 if (ex.Message.Contains("error 112"))
-                    throw new Exception("No hay espacio suficiente en el disco para guardar el backup.");
+                    throw new ReglaNegocioException("No hay espacio suficiente en el disco para guardar el backup.");
 
-                throw new Exception("No se pudo generar el backup: " + ex.Message);
+                throw new ReglaNegocioException("No se pudo generar el backup: " + ex.Message);
             }
         }
     }

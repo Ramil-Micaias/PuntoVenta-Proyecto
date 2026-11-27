@@ -15,6 +15,8 @@ namespace Logica
         // valida y da de alta el producto
         public void RegistrarProducto(Producto producto)
         {
+            Sesion.ExigirPermiso(CodigosPermiso.GESTION_PRODUCTOS);
+
             ValidarProducto(producto);
             productoDAO.RegistrarProducto(producto);
 
@@ -39,8 +41,10 @@ namespace Logica
         // valida, modifica y guarda en la bitacora solo lo que cambio
         public void ModificarProducto(Producto producto)
         {
+            Sesion.ExigirPermiso(CodigosPermiso.GESTION_PRODUCTOS);
+
             if (producto.Id_Producto <= 0)
-                throw new Exception("Debe seleccionar un producto válido para modificar.");
+                throw new ReglaNegocioException("Debe seleccionar un producto válido para modificar.");
 
             ValidarProducto(producto);
 
@@ -55,8 +59,10 @@ namespace Logica
         // da de baja el producto
         public void InactivarProducto(int idProducto)
         {
+            Sesion.ExigirPermiso(CodigosPermiso.GESTION_PRODUCTOS);
+
             if (idProducto <= 0)
-                throw new Exception("Debe seleccionar un producto válido.");
+                throw new ReglaNegocioException("Debe seleccionar un producto válido.");
 
             var antes = GestorBitacora.EstadoDeFila(productoDAO.ObtenerProductos(), "Id_Producto", idProducto);
 
@@ -70,8 +76,10 @@ namespace Logica
         // vuelve a activar el producto
         public void ActivarProducto(int idProducto)
         {
+            Sesion.ExigirPermiso(CodigosPermiso.GESTION_PRODUCTOS);
+
             if (idProducto <= 0)
-                throw new Exception("Debe seleccionar un producto válido.");
+                throw new ReglaNegocioException("Debe seleccionar un producto válido.");
 
             var antes = GestorBitacora.EstadoDeFila(productoDAO.ObtenerProductos(), "Id_Producto", idProducto);
 
@@ -109,6 +117,8 @@ namespace Logica
         // alta de categoria
         public void RegistrarCategoria(string nombreCategoria)
         {
+            Sesion.ExigirPermiso(CodigosPermiso.GESTION_PRODUCTOS);
+
             productoDAO.RegistrarCategoria(ValidarNombreCategoria(nombreCategoria));
 
             GestorBitacora.Registrar(GestorBitacora.PRODUCTOS, "Alta de la categoría " + nombreCategoria.Trim() + ".",
@@ -118,8 +128,10 @@ namespace Logica
         // cambia el nombre de la categoria
         public void ModificarCategoria(int idCategoria, string nombreCategoria)
         {
+            Sesion.ExigirPermiso(CodigosPermiso.GESTION_PRODUCTOS);
+
             if (idCategoria <= 0)
-                throw new Exception("Debe seleccionar una categoría válida para modificar.");
+                throw new ReglaNegocioException("Debe seleccionar una categoría válida para modificar.");
 
             var antes = GestorBitacora.EstadoDeFila(productoDAO.ObtenerCategorias(), "Id_Categoria", idCategoria);
 
@@ -132,8 +144,10 @@ namespace Logica
         // baja logica de la categoria
         public void InactivarCategoria(int idCategoria)
         {
+            Sesion.ExigirPermiso(CodigosPermiso.GESTION_PRODUCTOS);
+
             if (idCategoria <= 0)
-                throw new Exception("Debe seleccionar una categoría válida.");
+                throw new ReglaNegocioException("Debe seleccionar una categoría válida.");
 
             var antes = GestorBitacora.EstadoDeFila(productoDAO.ObtenerCategorias(), "Id_Categoria", idCategoria);
 
@@ -148,12 +162,12 @@ namespace Logica
         private static string ValidarNombreCategoria(string nombreCategoria)
         {
             if (string.IsNullOrWhiteSpace(nombreCategoria))
-                throw new Exception("El nombre de la categoría es obligatorio.");
+                throw new ReglaNegocioException("El nombre de la categoría es obligatorio.");
 
             nombreCategoria = nombreCategoria.Trim();
 
             if (nombreCategoria.Length > 50)
-                throw new Exception("El nombre de la categoría no puede superar los 50 caracteres.");
+                throw new ReglaNegocioException("El nombre de la categoría no puede superar los 50 caracteres.");
 
             return nombreCategoria;
         }
@@ -162,41 +176,41 @@ namespace Logica
         private void ValidarProducto(Producto producto)
         {
             if (producto == null)
-                throw new Exception("El producto no puede ser nulo.");
+                throw new ReglaNegocioException("El producto no puede ser nulo.");
 
             if (producto.Id_Categoria <= 0)
-                throw new Exception("Debe seleccionar una categoría.");
+                throw new ReglaNegocioException("Debe seleccionar una categoría.");
 
             if (string.IsNullOrWhiteSpace(producto.Nombre_Producto))
-                throw new Exception("El nombre del producto es obligatorio.");
+                throw new ReglaNegocioException("El nombre del producto es obligatorio.");
 
             producto.Nombre_Producto = producto.Nombre_Producto.Trim();
 
             if (producto.Nombre_Producto.Length < 3 || producto.Nombre_Producto.Length > 50)
-                throw new Exception("El nombre del producto debe tener entre 3 y 50 caracteres.");
+                throw new ReglaNegocioException("El nombre del producto debe tener entre 3 y 50 caracteres.");
 
             if (!producto.Nombre_Producto.Any(char.IsLetter))
-                throw new Exception("El nombre del producto debe contener letras.");
+                throw new ReglaNegocioException("El nombre del producto debe contener letras.");
 
             if (string.IsNullOrWhiteSpace(producto.Descripcion))
-                throw new Exception("La descripción del producto es obligatoria.");
+                throw new ReglaNegocioException("La descripción del producto es obligatoria.");
 
             producto.Descripcion = producto.Descripcion.Trim();
 
             if (producto.Descripcion.Length > 120)
-                throw new Exception("La descripción no puede superar los 120 caracteres.");
+                throw new ReglaNegocioException("La descripción no puede superar los 120 caracteres.");
 
             if (producto.Id_Proveedor == null || producto.Id_Proveedor <= 0)
-                throw new Exception("Debe seleccionar el proveedor del producto.");
+                throw new ReglaNegocioException("Debe seleccionar el proveedor del producto.");
 
             if (producto.Precio_Venta <= 0)
-                throw new Exception("El precio de venta debe ser mayor a cero.");
+                throw new ReglaNegocioException("El precio de venta debe ser mayor a cero.");
 
             if (producto.Stock_Actual < 0)
-                throw new Exception("El stock actual no puede ser negativo.");
+                throw new ReglaNegocioException("El stock actual no puede ser negativo.");
 
             if (producto.Stock_Minimo < 0)
-                throw new Exception("El stock mínimo no puede ser negativo.");
+                throw new ReglaNegocioException("El stock mínimo no puede ser negativo.");
         }
     }
 }

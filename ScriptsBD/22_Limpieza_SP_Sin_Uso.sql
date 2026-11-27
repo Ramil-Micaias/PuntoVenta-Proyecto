@@ -24,5 +24,6 @@ DROP PROCEDURE IF EXISTS sp_ObtenerUsuariosBloqueados;
 DROP PROCEDURE IF EXISTS sp_ObtenerUsuariosPorRol;
 DROP PROCEDURE IF EXISTS sp_RegistrarHistorialUsuario;
 DROP PROCEDURE IF EXISTS sp_Test1;
+DROP PROCEDURE IF EXISTS sp_UsuarioTienePermiso;
 DROP PROCEDURE IF EXISTS sp_ValidarPreguntaSeguridad;
 GO

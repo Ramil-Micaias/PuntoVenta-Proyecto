@@ -74,7 +74,7 @@ namespace GU_Tercero
             }
             catch (Exception ex)
             {
-                MessageBox.Show("Ocurrió un error al guardar la configuración.\n\n" + ex.Message, "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                MessageBox.Show("Ocurrió un error al guardar la configuración.\n\n" + Errores.MensajeParaUsuario(ex), "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
         // al abrir carga la configuracion
@@ -118,7 +118,7 @@ namespace GU_Tercero
                 catch (Exception ex)
                 {
                     Mensajes.Limpiar(lblResultadoBackup);
-                    MessageBox.Show(ex.Message, "Backup", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    MessageBox.Show(Errores.MensajeParaUsuario(ex), "Backup", MessageBoxButtons.OK, MessageBoxIcon.Error);
                 }
                 finally
                 {

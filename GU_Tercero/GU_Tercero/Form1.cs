@@ -2,6 +2,7 @@ using Datos.Entidades;
 using Logica;
 using Logica.Seguridad;
 using Seguridad;
+using Vista;
 
 namespace GU_Tercero
 {
@@ -39,10 +40,10 @@ namespace GU_Tercero
             txtUsuario.Focus();
         }
 
-        // abre el menu segun el rol, al cerrarlo vuelve al login o sale
+        // si tiene permiso para alguna pantalla abre el menu, si no solo su perfil. Al cerrarlo vuelve al login o sale
         private void AbrirMenu(Usuario usuario)
         {
-            if (usuario.Nombre_Rol == "Administrador" || usuario.Nombre_Rol == "Vendedor" || usuario.Nombre_Rol == "Tecnico")
+            if (Sesion.TieneAlgunaPantalla())
             {
                 FormMenu menu = new FormMenu(usuario);
 
@@ -158,7 +159,7 @@ namespace GU_Tercero
             }
             catch (Exception ex)
             {
-                MessageBox.Show("No se pudo iniciar la verificación en dos pasos: " + ex.Message, "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                MessageBox.Show("No se pudo iniciar la verificación en dos pasos: " + Errores.MensajeParaUsuario(ex), "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
                 return false;
             }
             finally
@@ -187,33 +188,7 @@ namespace GU_Tercero
         // al abrir carga el logo
         private void Form1_Load(object sender, EventArgs e)
         {
-            CargarLogo();
-        }
-
-        // carga la imagen del logo desde la carpeta del programa
-        private void CargarLogo()
-        {
-            try
-            {
-                string[] rutasPosibles = new string[]
-                {
-                    System.IO.Path.Combine(Application.StartupPath, "loguito trtansparente.png"),
-                    System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, @"..\..\..\loguito trtansparente.png"),
-                    System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, @"..\..\..\..\loguito trtansparente.png"),
-                    @"C:\Users\LanzceTest\Desktop\github isft\loguito trtansparente.png"
-                };
-
-                foreach (string ruta in rutasPosibles)
-                {
-                    if (System.IO.File.Exists(ruta))
-                    {
-                        picLogo.Image = System.Drawing.Image.FromFile(ruta);
-                        picLogo.SizeMode = PictureBoxSizeMode.Zoom;
-                        break;
-                    }
-                }
-            }
-            catch { }
+            Logo.Cargar(picLogo);
         }
 
         // abre la pantalla para recuperar la contrasenia

@@ -89,6 +89,16 @@ IF NOT EXISTS (SELECT 1 FROM EstadoOrden WHERE Nombre_Estado = 'Entregado')
 IF NOT EXISTS (SELECT 1 FROM EstadoOrden WHERE Nombre_Estado = 'Cancelado')
     INSERT INTO EstadoOrden (Nombre_Estado) VALUES ('Cancelado');
 
+-- codigos fijos de los estados que tienen reglas en el taller (solo si todavia no tienen)
+UPDATE EstadoOrden SET Codigo = 'INGRESADO' WHERE Nombre_Estado = 'Ingresado' AND Codigo IS NULL
+    AND NOT EXISTS (SELECT 1 FROM EstadoOrden WHERE Codigo = 'INGRESADO');
+UPDATE EstadoOrden SET Codigo = 'REPARADO' WHERE Nombre_Estado = 'Reparado' AND Codigo IS NULL
+    AND NOT EXISTS (SELECT 1 FROM EstadoOrden WHERE Codigo = 'REPARADO');
+UPDATE EstadoOrden SET Codigo = 'ENTREGADO' WHERE Nombre_Estado = 'Entregado' AND Codigo IS NULL
+    AND NOT EXISTS (SELECT 1 FROM EstadoOrden WHERE Codigo = 'ENTREGADO');
+UPDATE EstadoOrden SET Codigo = 'CANCELADO' WHERE Nombre_Estado = 'Cancelado' AND Codigo IS NULL
+    AND NOT EXISTS (SELECT 1 FROM EstadoOrden WHERE Codigo = 'CANCELADO');
+
 IF NOT EXISTS (SELECT 1 FROM PreguntasSeguridad WHERE Pregunta = '¿Nombre de tu primera mascota?')
     INSERT INTO PreguntasSeguridad (Pregunta, Activo) VALUES ('¿Nombre de tu primera mascota?', 1);
 

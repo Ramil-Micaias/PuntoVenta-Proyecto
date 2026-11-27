@@ -14,10 +14,7 @@ namespace GU_Tercero
         private ConfiguracionSistema configuracion = null!;
         private List<int> idsPreguntasCargadas = new List<int>();
         private string? avisoSinPreguntas;
-        private int intentosFallidos = 0;
         private bool operacionEnCurso = false;
-        // intentos para responder las preguntas
-        private const int MaximoIntentos = 3;
 
         // constructor: engancha los eventos
         public FormRecuperoContraseña()
@@ -77,9 +74,17 @@ namespace GU_Tercero
 
             UsuarioNegocio negocio = new UsuarioNegocio();
 
-            DataTable preguntas = negocio.ObtenerPreguntasUsuario(usuario);
-
             avisoSinPreguntas = null;
+
+            // los intentos se guardan en la base, si ya los agoto no se le muestran las preguntas
+            if (negocio.UsuarioBloqueadoOInactivo(usuario))
+            {
+                avisoSinPreguntas = "El usuario está bloqueado o inactivo. Solicite al administrador que lo habilite.";
+
+                return;
+            }
+
+            DataTable preguntas = negocio.ObtenerPreguntasUsuario(usuario);
 
             if (preguntas.Rows.Count == 0)
             {
@@ -263,12 +268,12 @@ namespace GU_Tercero
 
                 if (!esValido)
                 {
-                    intentosFallidos++;
+                    int intentosRestantes = negocio.RegistrarRespuestasIncorrectas(usuario);
 
-                    if (intentosFallidos >= MaximoIntentos)
+                    if (intentosRestantes <= 0)
                     {
                         MessageBox.Show(
-                            "Superó el máximo de intentos permitidos. Por seguridad, vuelva a intentar más tarde o solicite asistencia al administrador.",
+                            "Superó el máximo de intentos permitidos y el usuario quedó bloqueado. Solicite al administrador que lo desbloquee.",
                             "Acceso restringido",
                             MessageBoxButtons.OK,
                             MessageBoxIcon.Error);
@@ -278,7 +283,7 @@ namespace GU_Tercero
                     }
 
                     MessageBox.Show(
-                        "Una o más respuestas no son correctas. Le quedan " + (MaximoIntentos - intentosFallidos) + " intento(s).",
+                        "Una o más respuestas no son correctas. Le quedan " + intentosRestantes + " intento(s).",
                         "Error de validación",
                         MessageBoxButtons.OK,
                         MessageBoxIcon.Error);
@@ -295,7 +300,7 @@ namespace GU_Tercero
             catch (Exception ex)
             {
                 MessageBox.Show(
-                    "Ocurrió un error inesperado al recuperar la contraseña: " + ex.Message,
+                    "Ocurrió un error inesperado al recuperar la contraseña: " + Errores.MensajeParaUsuario(ex),
                     "Error",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Error);

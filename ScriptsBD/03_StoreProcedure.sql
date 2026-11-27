@@ -240,10 +240,15 @@ BEGIN
         SET Direccion_Correo = @Correo
         WHERE Id_Persona = @IdPersona AND Activo = 1;
 
+        -- si se desbloquea desde la edicion tambien se limpian los intentos, igual que con el boton desbloquear
         UPDATE Usuario
         SET
             Nombre_Usuario = @NombreUsuario,
             Activo = @Activo,
+            Intentos_Fallidos = CASE WHEN @Bloqueado = 0 AND Bloqueado = 1 THEN 0 ELSE Intentos_Fallidos END,
+            Fecha_Bloqueo = CASE WHEN @Bloqueado = 0 THEN NULL
+                                 WHEN Bloqueado = 0 THEN GETDATE()
+                                 ELSE Fecha_Bloqueo END,
             Bloqueado = @Bloqueado
         WHERE Id_Usuario = @IdUsuario;
 
@@ -381,20 +386,44 @@ BEGIN
 END;
 GO
 
+-- cambia la contrasenia, la guarda en el historial y lo registra en la bitacora: todo o nada
 CREATE OR ALTER PROCEDURE sp_CambiarPassword
     @IdUsuario INT,
-    @PasswordHash NVARCHAR(255)
+    @PasswordHash NVARCHAR(255),
+    @Modulo NVARCHAR(50),
+    @Operacion NVARCHAR(300),
+    @Criticidad NVARCHAR(15)
 AS
 BEGIN
     SET NOCOUNT ON;
 
-    UPDATE Usuario
-    SET
-        PasswordHash = @PasswordHash,
-        Fecha_Ultimo_Cambio = GETDATE(),
-        Es_Primer_Ingreso = 0,
-        Debe_Cambiar_Password = 0
-    WHERE Id_Usuario = @IdUsuario;
+    BEGIN TRANSACTION;
+
+    BEGIN TRY
+        UPDATE Usuario
+        SET
+            PasswordHash = @PasswordHash,
+            Fecha_Ultimo_Cambio = GETDATE(),
+            Es_Primer_Ingreso = 0,
+            Debe_Cambiar_Password = 0
+        WHERE Id_Usuario = @IdUsuario;
+
+        INSERT INTO HistorialPassword (Id_Usuario, PasswordHash, Fecha_Cambio)
+        VALUES (@IdUsuario, @PasswordHash, GETDATE());
+
+        DECLARE @NombreUsuario NVARCHAR(50) = (SELECT Nombre_Usuario FROM Usuario WHERE Id_Usuario = @IdUsuario);
+
+        EXEC sp_RegistrarBitacora @Usuario = @NombreUsuario, @Modulo = @Modulo,
+            @Operacion = @Operacion, @Criticidad = @Criticidad;
+
+        COMMIT TRANSACTION;
+    END TRY
+    BEGIN CATCH
+        IF @@TRANCOUNT > 0
+            ROLLBACK TRANSACTION;
+
+        THROW;
+    END CATCH;
 END;
 GO
 
@@ -439,21 +468,45 @@ BEGIN
 END;
 GO
 
+-- pone la contrasenia temporal, la guarda en el historial y lo registra en la bitacora: todo o nada
 CREATE OR ALTER PROCEDURE sp_ReestablecerPassword
-    @NombreUsuario NVARCHAR(50),
-    @PasswordHash NVARCHAR(255)
+    @IdUsuario INT,
+    @PasswordHash NVARCHAR(255),
+    @Modulo NVARCHAR(50),
+    @Operacion NVARCHAR(300),
+    @Criticidad NVARCHAR(15)
 AS
 BEGIN
     SET NOCOUNT ON;
 
-    UPDATE Usuario
-    SET
-        PasswordHash = @PasswordHash,
-        Fecha_Ultimo_Cambio = GETDATE(),
-        Debe_Cambiar_Password = 1,
-        Intentos_Fallidos = 0,
-        Bloqueado = 0
-    WHERE Nombre_Usuario = @NombreUsuario;
+    BEGIN TRANSACTION;
+
+    BEGIN TRY
+        UPDATE Usuario
+        SET
+            PasswordHash = @PasswordHash,
+            Fecha_Ultimo_Cambio = GETDATE(),
+            Debe_Cambiar_Password = 1,
+            Intentos_Fallidos = 0,
+            Bloqueado = 0
+        WHERE Id_Usuario = @IdUsuario;
+
+        INSERT INTO HistorialPassword (Id_Usuario, PasswordHash, Fecha_Cambio)
+        VALUES (@IdUsuario, @PasswordHash, GETDATE());
+
+        DECLARE @NombreUsuario NVARCHAR(50) = (SELECT Nombre_Usuario FROM Usuario WHERE Id_Usuario = @IdUsuario);
+
+        EXEC sp_RegistrarBitacora @Usuario = @NombreUsuario, @Modulo = @Modulo,
+            @Operacion = @Operacion, @Criticidad = @Criticidad;
+
+        COMMIT TRANSACTION;
+    END TRY
+    BEGIN CATCH
+        IF @@TRANCOUNT > 0
+            ROLLBACK TRANSACTION;
+
+        THROW;
+    END CATCH;
 END;
 GO
 

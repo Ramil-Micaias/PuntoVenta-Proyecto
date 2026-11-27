@@ -29,11 +29,12 @@ namespace Datos
                 cmd.Parameters.Add("@Id_MetodoPago", SqlDbType.Int)
                     .Value = venta.Id_MetodoPago;
 
-                cmd.Parameters.Add("@DescuentoPorcentaje", SqlDbType.Decimal)
-                    .Value = venta.DescuentoPorcentaje;
+                // el importe del descuento ya viene calculado por la capa de negocio
+                cmd.Parameters.Add("@Descuento", SqlDbType.Decimal)
+                    .Value = venta.Descuento;
 
-                cmd.Parameters["@DescuentoPorcentaje"].Precision = 5;
-                cmd.Parameters["@DescuentoPorcentaje"].Scale = 2;
+                cmd.Parameters["@Descuento"].Precision = 12;
+                cmd.Parameters["@Descuento"].Scale = 2;
 
                 cmd.Parameters.Add("@Fecha", SqlDbType.DateTime)
                     .Value = venta.Fecha_Venta;
@@ -68,6 +69,33 @@ namespace Datos
             }
 
             throw new Exception("La venta no pudo registrarse. Intente nuevamente.");
+        }
+
+        // precio de venta actual de cada producto (Id_Producto -> precio)
+        public Dictionary<int, decimal> ObtenerPreciosVenta(IEnumerable<int> idsProductos)
+        {
+            Dictionary<int, decimal> precios = new Dictionary<int, decimal>();
+
+            using (SqlConnection conn = new SqlConnection(ConexionBD.cadenaConexion))
+            {
+                SqlCommand cmd = new SqlCommand("sp_ObtenerPreciosVenta", conn);
+                cmd.CommandType = CommandType.StoredProcedure;
+
+                cmd.Parameters.Add("@Ids", SqlDbType.NVarChar, -1)
+                    .Value = JsonSerializer.Serialize(idsProductos);
+
+                conn.Open();
+
+                using (SqlDataReader reader = cmd.ExecuteReader())
+                {
+                    while (reader.Read())
+                    {
+                        precios[Convert.ToInt32(reader["Id_Producto"])] = Convert.ToDecimal(reader["Precio_Venta"]);
+                    }
+                }
+            }
+
+            return precios;
         }
 
         // arma el json con los productos vendidos

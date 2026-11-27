@@ -12,6 +12,7 @@ namespace Logica
     public class UsuarioNegocio
     {
         UsuarioDAO usuarioDAO = new UsuarioDAO();
+        PermisoDAO permisoDAO = new PermisoDAO();
 
         // valida usuario y contrasenia, si esta mal suma intentos y al tercero lo bloquea
         public Usuario ValidarLogin(string nombreUsuario, string password)
@@ -40,7 +41,9 @@ namespace Logica
                 return null;
             }
 
-            string passwordHash = HashHelper.GenerarHashPassword(nombreUsuario, password);
+            // se usa el nombre guardado en la base y no el que escribio la persona,
+            // asi "juan", "JUAN" o "Juan " generan el mismo hash que "Juan"
+            string passwordHash = HashHelper.GenerarHashPassword(usuario.Nombre_Usuario, password);
 
             if (usuario.PasswordHash == passwordHash)
             {
@@ -51,23 +54,53 @@ namespace Logica
             }
 
             // contrasenia incorrecta: sumamos el intento y lo volvemos a leer para saber cuantos lleva
-            usuarioDAO.AumentarIntentos(usuario.Id_Usuario);
-
-            usuario = usuarioDAO.Login(nombreUsuario);
-
-            GestorBitacora.RegistrarParaUsuario(usuario.Nombre_Usuario, GestorBitacora.SEGURIDAD,
-                "Ingreso fallido: contraseña incorrecta (intento " + usuario.Intentos_Fallidos + " de " + INTENTOS_MAXIMOS_LOGIN + ").",
-                GestorBitacora.ADVERTENCIA);
-
-            if (usuario.Intentos_Fallidos >= INTENTOS_MAXIMOS_LOGIN)
-            {
-                usuarioDAO.BloquearUsuario(usuario.Id_Usuario);
-                GestorBitacora.RegistrarParaUsuario(usuario.Nombre_Usuario, GestorBitacora.SEGURIDAD,
-                    "Usuario bloqueado por superar los " + INTENTOS_MAXIMOS_LOGIN + " intentos fallidos.", GestorBitacora.CRITICA,
-                    new Dictionary<string, object?> { ["Bloqueado"] = false }, new Dictionary<string, object?> { ["Bloqueado"] = true });
-            }
+            RegistrarIntentoFallido(usuario, "Ingreso fallido: contraseña incorrecta");
 
             return null;
+        }
+
+        // suma un intento fallido y al llegar al maximo bloquea el usuario, devuelve los intentos que le quedan
+        private int RegistrarIntentoFallido(Usuario usuario, string motivo)
+        {
+            usuarioDAO.AumentarIntentos(usuario.Id_Usuario);
+
+            Usuario actualizado = usuarioDAO.Login(usuario.Nombre_Usuario) ?? usuario;
+
+            GestorBitacora.RegistrarParaUsuario(actualizado.Nombre_Usuario, GestorBitacora.SEGURIDAD,
+                motivo + " (intento " + actualizado.Intentos_Fallidos + " de " + INTENTOS_MAXIMOS_LOGIN + ").",
+                GestorBitacora.ADVERTENCIA);
+
+            if (actualizado.Intentos_Fallidos >= INTENTOS_MAXIMOS_LOGIN)
+            {
+                usuarioDAO.BloquearUsuario(actualizado.Id_Usuario);
+                GestorBitacora.RegistrarParaUsuario(actualizado.Nombre_Usuario, GestorBitacora.SEGURIDAD,
+                    "Usuario bloqueado por superar los " + INTENTOS_MAXIMOS_LOGIN + " intentos fallidos.", GestorBitacora.CRITICA,
+                    new Dictionary<string, object?> { ["Bloqueado"] = false }, new Dictionary<string, object?> { ["Bloqueado"] = true });
+
+                return 0;
+            }
+
+            return INTENTOS_MAXIMOS_LOGIN - actualizado.Intentos_Fallidos;
+        }
+
+        // true si el usuario existe pero esta bloqueado o inactivo
+        public bool UsuarioBloqueadoOInactivo(string nombreUsuario)
+        {
+            Usuario usuario = usuarioDAO.Login(nombreUsuario);
+
+            return usuario != null && (usuario.Bloqueado || !usuario.Activo);
+        }
+
+        // respuestas de seguridad incorrectas: cuentan en la base igual que la contrasenia,
+        // asi cerrar y volver a abrir la ventana no reinicia los intentos. Devuelve los que quedan
+        public int RegistrarRespuestasIncorrectas(string nombreUsuario)
+        {
+            Usuario usuario = usuarioDAO.Login(nombreUsuario);
+
+            if (usuario == null)
+                return 0;
+
+            return RegistrarIntentoFallido(usuario, "Recuperación fallida: respuestas de seguridad incorrectas");
         }
 
         // a los 3 intentos fallidos se bloquea
@@ -98,30 +131,17 @@ namespace Logica
                 + "Intentos restantes: " + restantes + ". Si se agotan, el usuario se bloquea.";
         }
 
-        // cambia la contrasenia y lo registra en la bitacora
+        // cambia la contrasenia, la guarda en el historial y lo registra en la bitacora en una sola transaccion
         public void CambiarPassword(int idUsuario, string passwordHash)
         {
-            UsuarioDAO dao = new UsuarioDAO();
-            dao.CambiarPassword(idUsuario, passwordHash);
-
-            dao.RegistrarHistorialPassword(idUsuario, passwordHash);
-
-            var estado = EstadoUsuario(idUsuario);
-            string nombreUsuario = estado?["Nombre_Usuario"]?.ToString() ?? ("Id " + idUsuario);
-            GestorBitacora.RegistrarParaUsuario(nombreUsuario, GestorBitacora.SEGURIDAD, "Cambio de contraseña.", GestorBitacora.ADVERTENCIA);
+            usuarioDAO.CambiarPassword(idUsuario, passwordHash,
+                GestorBitacora.SEGURIDAD, "Cambio de contraseña.", GestorBitacora.ADVERTENCIA);
         }
 
-        // datos del usuario para la bitacora
+        // datos del usuario para la bitacora (los errores de la base suben a la pantalla)
         private Dictionary<string, object?>? EstadoUsuario(int idUsuario)
         {
-            try
-            {
-                return GestorBitacora.EstadoDeFila(usuarioDAO.ObtenerUsuarios(), "Id_Usuario", idUsuario);
-            }
-            catch
-            {
-                return null;
-            }
+            return GestorBitacora.EstadoDeFila(usuarioDAO.ObtenerUsuarios(), "Id_Usuario", idUsuario);
         }
         
         // guarda la contrasenia en el historial
@@ -224,6 +244,8 @@ namespace Logica
         // valida, crea el usuario con una contrasenia temporal y devuelve esa contrasenia
         public string InsertarUsuarioCompleto(string apellido, string nombre, string dni, string correo, string nombreUsuario, int idRol)
         {
+            Sesion.ExigirPermiso(CodigosPermiso.GESTION_USUARIOS);
+
             ValidarDatosUsuario(0, apellido, nombre, dni, correo, nombreUsuario, idRol);
 
             string passwordTemporal = GenerarPasswordTemporal(new ConfiguracionNegocio().ObtenerConfiguracion());
@@ -243,7 +265,11 @@ namespace Logica
         // valida y modifica el usuario, en la bitacora queda lo que cambio
         public void ModificarUsuario(int idUsuario, string apellido, string nombre, string dni, string correo, string nombreUsuario, int idRol, bool activo, bool bloqueado)
         {
+            Sesion.ExigirPermiso(CodigosPermiso.GESTION_USUARIOS);
+
             ValidarDatosUsuario(idUsuario, apellido, nombre, dni, correo, nombreUsuario, idRol);
+
+            ValidarQueNoSeDejeSinAdministradores(idUsuario, idRol, activo, bloqueado);
 
             var antes = EstadoUsuario(idUsuario);
 
@@ -257,47 +283,65 @@ namespace Logica
                 cambioRol ? GestorBitacora.CRITICA : GestorBitacora.ADVERTENCIA, antes, despues);
         }
 
+        // nadie puede desactivarse o bloquearse a si mismo, y siempre tiene que quedar al menos un usuario
+        // activo que pueda administrar usuarios (rol, activo o bloqueado en null mantienen el valor actual)
+        private void ValidarQueNoSeDejeSinAdministradores(int idUsuario, int? idRol, bool? activo, bool? bloqueado)
+        {
+            bool esElMismo = Sesion.UsuarioActual != null && Sesion.UsuarioActual.Id_Usuario == idUsuario;
+
+            if (esElMismo && (activo == false || bloqueado == true))
+                throw new ReglaNegocioException("No puede desactivar ni bloquear su propio usuario.");
+
+            if (!permisoDAO.QuedaUsuarioConPermiso(idUsuario, CodigosPermiso.GESTION_USUARIOS, idRol, activo, bloqueado))
+                throw new ReglaNegocioException("No se puede realizar el cambio: el sistema quedaría sin ningún usuario activo "
+                    + "que pueda administrar usuarios. Primero asigne ese permiso a otro usuario.");
+        }
+
         // valida todos los datos del usuario y que no esten repetidos
         public void ValidarDatosUsuario(int idUsuario, string apellido, string nombre, string dni, string correo, string nombreUsuario, int idRol)
         {
             if (string.IsNullOrWhiteSpace(apellido) || string.IsNullOrWhiteSpace(nombre) || string.IsNullOrWhiteSpace(dni)
                 || string.IsNullOrWhiteSpace(correo) || string.IsNullOrWhiteSpace(nombreUsuario) || idRol <= 0)
-                throw new Exception("Debe completar todos los campos obligatorios.");
+                throw new ReglaNegocioException("Debe completar todos los campos obligatorios.");
 
             if (ObtenerRoles().Select("Id_Rol = " + idRol).Length == 0)
-                throw new Exception("Debe elegir un rol válido.");
+                throw new ReglaNegocioException("Debe elegir un rol válido.");
 
             if (!Validaciones.EsNombreValido(apellido))
-                throw new Exception("El apellido solo puede tener letras y espacios (hasta 50 caracteres).");
+                throw new ReglaNegocioException("El apellido solo puede tener letras y espacios (hasta 50 caracteres).");
 
             if (!Validaciones.EsNombreValido(nombre))
-                throw new Exception("El nombre solo puede tener letras y espacios (hasta 50 caracteres).");
+                throw new ReglaNegocioException("El nombre solo puede tener letras y espacios (hasta 50 caracteres).");
 
             if (!Validaciones.EsDniValido(dni))
-                throw new Exception("El DNI debe tener 7 u 8 números, sin puntos.");
+                throw new ReglaNegocioException("El DNI debe tener 7 u 8 números, sin puntos.");
 
             if (!Validaciones.EsEmailValido(correo))
-                throw new Exception("El correo no es válido. Debe tener el formato nombre@dominio.com.");
+                throw new ReglaNegocioException("El correo no es válido. Debe tener el formato nombre@dominio.com.");
 
             if (!Validaciones.EsNombreUsuarioValido(nombreUsuario))
-                throw new Exception("El nombre de usuario debe tener entre 3 y 50 caracteres, sin espacios (letras, números, punto, guion o guion bajo).");
+                throw new ReglaNegocioException("El nombre de usuario debe tener entre 3 y 50 caracteres, sin espacios (letras, números, punto, guion o guion bajo).");
 
             if (usuarioDAO.ExisteDniEnOtroUsuario(dni.Trim(), idUsuario))
-                throw new Exception("Ya existe un usuario con el DNI ingresado.");
+                throw new ReglaNegocioException("Ya existe un usuario con el DNI ingresado.");
 
             if (idUsuario > 0 && usuarioDAO.ExisteDniDeOtraPersona(dni.Trim(), idUsuario))
-                throw new Exception("El DNI ingresado ya pertenece a otra persona registrada en el sistema.");
+                throw new ReglaNegocioException("El DNI ingresado ya pertenece a otra persona registrada en el sistema.");
 
             if (usuarioDAO.ExisteCorreoDeOtraPersona(correo.Trim(), dni.Trim(), idUsuario))
-                throw new Exception("El correo ingresado ya está registrado para otra persona.");
+                throw new ReglaNegocioException("El correo ingresado ya está registrado para otra persona.");
 
             if (usuarioDAO.ExisteNombreUsuario(nombreUsuario.Trim(), idUsuario))
-                throw new Exception("El nombre de usuario ya está en uso.");
+                throw new ReglaNegocioException("El nombre de usuario ya está en uso.");
         }
 
         // baja logica del usuario
         public void DesactivarUsuario(int idUsuario)
         {
+            Sesion.ExigirPermiso(CodigosPermiso.GESTION_USUARIOS);
+
+            ValidarQueNoSeDejeSinAdministradores(idUsuario, null, false, null);
+
             var antes = EstadoUsuario(idUsuario);
             usuarioDAO.DesactivarUsuario(idUsuario);
 
@@ -308,6 +352,8 @@ namespace Logica
         // vuelve a activar el usuario
         public void ActivarUsuario(int idUsuario)
         {
+            Sesion.ExigirPermiso(CodigosPermiso.GESTION_USUARIOS);
+
             var antes = EstadoUsuario(idUsuario);
 
             usuarioDAO.ActivarUsuario(idUsuario);
@@ -320,6 +366,8 @@ namespace Logica
         // desbloquea el usuario
         public void DesbloquearUsuario(int idUsuario)
         {
+            Sesion.ExigirPermiso(CodigosPermiso.GESTION_USUARIOS);
+
             var antes = EstadoUsuario(idUsuario);
 
             usuarioDAO.DesbloquearUsuario(idUsuario);
@@ -378,7 +426,12 @@ namespace Logica
 
             string passwordTemporal = GenerarPasswordTemporal(new ConfiguracionNegocio().ObtenerConfiguracion());
 
-            string passwordHash = HashHelper.GenerarHashPassword(nombreUsuario, passwordTemporal);
+            string passwordHash = HashHelper.GenerarHashPassword(usuario.Nombre_Usuario, passwordTemporal);
+
+            // primero se guarda la contrasenia temporal y despues se manda el mail,
+            // asi la que se le muestra a la persona si falla el correo es la que quedo guardada
+            usuarioDAO.ReestablecerPassword(usuario.Id_Usuario, passwordHash, GestorBitacora.SEGURIDAD,
+                "Recuperación de contraseña: se generó una contraseña temporal.", GestorBitacora.ADVERTENCIA);
 
             string cuerpo = "Hola " + usuario.Nombre_Usuario + "," + Environment.NewLine + Environment.NewLine
                 + "Se solicitó el restablecimiento de su contraseña." + Environment.NewLine
@@ -387,17 +440,16 @@ namespace Logica
 
             ResultadoEnvioEmail envio = EmailHelper.EnviarCorreo(correo, "Recuperación de contraseña - Punto Venta", cuerpo);
 
-            // si no se pudo mandar el mail no se cambia la contrasenia
             if (!envio.Enviado)
             {
                 resultado.Error = envio.Error;
                 resultado.PasswordTemporalParaMostrar = passwordTemporal;
 
+                GestorBitacora.RegistrarParaUsuario(usuario.Nombre_Usuario, GestorBitacora.SEGURIDAD,
+                    "Recuperación de contraseña: no se pudo enviar el correo, la contraseña temporal se mostró en pantalla.", GestorBitacora.ADVERTENCIA);
+
                 return resultado;
             }
-
-            usuarioDAO.ReestablecerPassword(nombreUsuario, passwordHash);
-            usuarioDAO.RegistrarHistorialPassword(usuario.Id_Usuario, passwordHash);
 
             resultado.Exitoso = true;
             resultado.CorreoDestinatario = correo;

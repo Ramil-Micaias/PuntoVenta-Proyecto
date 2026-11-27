@@ -151,30 +151,12 @@ BEGIN
 END
 GO
 
-CREATE OR ALTER PROCEDURE sp_ObtenerTecnicos
-AS
-BEGIN
-    SET NOCOUNT ON;
-
-    SELECT
-        u.Id_Usuario,
-        p.Apellido + ', ' + p.Nombre + ' (' + u.Nombre_Usuario + ')' AS Tecnico
-    FROM Usuario u
-    INNER JOIN Persona p ON p.Id_Persona = u.Id_Persona
-    INNER JOIN UsuarioRol ur ON ur.Id_Usuario = u.Id_Usuario
-    INNER JOIN Rol r ON r.Id_Rol = ur.Id_Rol
-    WHERE r.Nombre_Rol = 'Tecnico'
-      AND u.Activo = 1
-    ORDER BY p.Apellido, p.Nombre;
-END
-GO
-
 CREATE OR ALTER PROCEDURE sp_ObtenerEstadosOrden
 AS
 BEGIN
     SET NOCOUNT ON;
 
-    SELECT Id_Estado, Nombre_Estado
+    SELECT Id_Estado, Nombre_Estado, Codigo
     FROM EstadoOrden
     ORDER BY Id_Estado;
 END
@@ -228,7 +210,7 @@ BEGIN
         IF @Costo_Mano_Obra < 0
             RAISERROR('La mano de obra no puede ser negativa.', 16, 1);
 
-        DECLARE @Nombre_Estado NVARCHAR(40) = (SELECT Nombre_Estado FROM EstadoOrden WHERE Id_Estado = @Id_Estado);
+        DECLARE @Codigo_Estado NVARCHAR(20) = (SELECT Codigo FROM EstadoOrden WHERE Id_Estado = @Id_Estado);
         DECLARE @Estado_Anterior INT = NULL;
 
         IF @Id_Orden > 0
@@ -240,7 +222,7 @@ BEGIN
 
             IF EXISTS (
                 SELECT 1 FROM EstadoOrden
-                WHERE Id_Estado = @Estado_Anterior AND Nombre_Estado IN ('Entregado', 'Cancelado')
+                WHERE Id_Estado = @Estado_Anterior AND Codigo IN ('ENTREGADO', 'CANCELADO')
             )
                 RAISERROR('La orden ya está entregada o cancelada y no se puede modificar.', 16, 1);
         END
@@ -257,7 +239,7 @@ BEGIN
         )
         GROUP BY Id_Producto;
 
-        IF @Nombre_Estado = 'Cancelado'
+        IF @Codigo_Estado = 'CANCELADO'
             DELETE FROM @Nuevos;
 
         IF EXISTS (SELECT 1 FROM @Nuevos WHERE Id_Producto IS NULL OR Cantidad <= 0 OR Precio < 0)
@@ -345,10 +327,10 @@ BEGIN
         FROM Producto p
         INNER JOIN @Nuevos n ON n.Id_Producto = p.Id_Producto;
 
-        IF @Nombre_Estado = 'Reparado'
+        IF @Codigo_Estado = 'REPARADO'
             UPDATE OrdenReparacion SET Fecha_Finalizado = ISNULL(Fecha_Finalizado, GETDATE()) WHERE Id_Orden = @Id_Orden;
 
-        IF @Nombre_Estado = 'Entregado'
+        IF @Codigo_Estado = 'ENTREGADO'
             UPDATE OrdenReparacion
             SET Fecha_Finalizado = ISNULL(Fecha_Finalizado, GETDATE()),
                 Fecha_Entrega = GETDATE()
@@ -394,6 +376,7 @@ BEGIN
         ISNULL(pt.Apellido + ', ' + pt.Nombre, 'Sin asignar') AS Tecnico,
         pr.Apellido + ', ' + pr.Nombre AS Recibio,
         e.Nombre_Estado AS Estado,
+        e.Codigo AS Codigo_Estado,
         o.Fecha_Prometida AS Prometida,
         o.Total_Presupuesto AS Total
     FROM OrdenReparacion o
@@ -408,7 +391,7 @@ BEGIN
     WHERE (@Id_Estado IS NULL OR o.Id_Estado = @Id_Estado)
       AND (@Id_Tecnico IS NULL OR o.Id_Tecnico = @Id_Tecnico)
       AND (@Id_Usuario_Propio IS NULL OR o.Id_Tecnico = @Id_Usuario_Propio OR o.Id_Usuario_Recepcion = @Id_Usuario_Propio)
-      AND (@Solo_Pendientes = 0 OR e.Nombre_Estado NOT IN ('Entregado', 'Cancelado'))
+      AND (@Solo_Pendientes = 0 OR ISNULL(e.Codigo, '') NOT IN ('ENTREGADO', 'CANCELADO'))
       AND (
             @Filtro = ''
          OR pc.Apellido LIKE '%' + @Filtro + '%'
@@ -436,6 +419,7 @@ BEGIN
         o.Id_Tecnico,
         o.Id_Estado,
         e.Nombre_Estado,
+        e.Codigo AS Codigo_Estado,
         o.Falla_Declarada,
         o.Patron_Clave_Desbloqueo,
         o.Diagnostico_Tecnico,

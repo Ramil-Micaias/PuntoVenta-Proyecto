@@ -29,6 +29,12 @@ namespace GU_Tercero
         private Label lblValorComision = new Label();
         private Label lblDetalleComision = new Label();
 
+        // cada cuanto se controla si un administrador le cambio los permisos al usuario
+        private const int SEGUNDOS_CONTROL_SESION = 20;
+
+        private readonly System.Windows.Forms.Timer timerSesion = new System.Windows.Forms.Timer();
+        private bool sesionVencida = false;
+
         // recibe el usuario logueado
         public FormMenu(Usuario usuario)
         {
@@ -36,12 +42,63 @@ namespace GU_Tercero
             usuarioLogueado = usuario;
             CrearPaneles();
             this.VisibleChanged += FormMenu_VisibleChanged;
+
+            timerSesion.Interval = SEGUNDOS_CONTROL_SESION * 1000;
+            timerSesion.Tick += TimerSesion_Tick;
+            timerSesion.Start();
+            this.FormClosed += (s, e) => timerSesion.Dispose();
         }
 
-        // rol del usuario logueado
-        private string ObtenerRol()
+        // true si el usuario trabaja como tecnico del taller
+        private static bool EsTecnico()
         {
-            return usuarioLogueado?.Nombre_Rol ?? "Administrador";
+            return Sesion.TienePermiso(CodigosPermiso.TECNICO_TALLER);
+        }
+
+        // si un administrador le cambio el rol, los permisos o lo desactivo, se cierran las pantallas
+        // y se vuelve al login para que entre de nuevo con los permisos nuevos
+        private void TimerSesion_Tick(object? sender, EventArgs e)
+        {
+            // si hay un mensaje abierto se espera al proximo control
+            if (sesionVencida || Form.ActiveForm == null)
+                return;
+
+            bool vigente;
+
+            try
+            {
+                vigente = Sesion.SesionVigente();
+            }
+            catch
+            {
+                // si no hay conexion con la base no se puede controlar, se reintenta en el proximo control
+                return;
+            }
+
+            if (!vigente)
+                CerrarPorSesionVencida();
+        }
+
+        // cierra todas las pantallas abiertas y vuelve al login
+        private void CerrarPorSesionVencida()
+        {
+            sesionVencida = true;
+            timerSesion.Stop();
+
+            MessageBox.Show(Sesion.MENSAJE_SESION_VENCIDA, "Sesión finalizada", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+
+            List<Form> abiertas = Application.OpenForms.Cast<Form>().Where(f => f.Modal).Reverse().ToList();
+
+            foreach (Form form in abiertas)
+            {
+                form.Close();
+            }
+
+            if (this.Visible)
+            {
+                EsCierreSesion = true;
+                this.Close();
+            }
         }
 
         // cada vez que se vuelve al menu se actualizan los numeros
@@ -53,31 +110,42 @@ namespace GU_Tercero
             }
         }
 
-        // arma los paneles segun el rol
+        // texto del porcentaje de comision, sale de la misma constante que usa el calculo
+        private static string TextoPorcentajeComision()
+        {
+            return (GestorResumen.PORCENTAJE_COMISION_TECNICO * 100).ToString("0.##") + "%";
+        }
+
+        // arma los paneles segun los permisos del usuario
         private void CrearPaneles()
         {
-            string rol = ObtenerRol();
-
-            if (rol == "Tecnico")
+            if (EsTecnico())
             {
                 CrearPanel("ÓRDENES DE TALLER", Color.FromArgb(16, 185, 129), 0, 0, lblValorTaller, lblDetalleTaller);
                 CrearPanel("PROGRESO DE TRABAJO", Color.FromArgb(59, 130, 246), 1, 0, lblValorProgreso, lblDetalleProgreso);
                 CrearPanel("TOTAL DE REPARACIONES", Color.FromArgb(79, 70, 229), 0, 1, lblValorReparaciones, lblDetalleReparaciones);
-                CrearPanel("MI COMISIÓN (10%)", Color.FromArgb(217, 119, 6), 1, 1, lblValorComision, lblDetalleComision);
+                CrearPanel("MI COMISIÓN (" + TextoPorcentajeComision() + ")", Color.FromArgb(217, 119, 6), 1, 1, lblValorComision, lblDetalleComision);
+                return;
             }
-            else if (rol == "Vendedor")
-            {
-                CrearPanel("VENTAS DEL DÍA", Color.FromArgb(59, 130, 246), 0, 0, lblValorVentas, lblDetalleVentas);
-                CrearPanel("ALERTAS DE STOCK", Color.FromArgb(239, 68, 68), 1, 0, lblValorStock, lblDetalleStock);
 
-                tlpPaneles.RowStyles[1].Height = 0;
-            }
-            else
+            // cada panel se muestra solo si tiene el permiso de esa parte del sistema, y se acomodan en orden
+            int posicion = 0;
+
+            if (Sesion.TienePermiso(CodigosPermiso.VENTAS))
+                CrearPanel("VENTAS DEL DÍA", Color.FromArgb(59, 130, 246), posicion % 2, posicion++ / 2, lblValorVentas, lblDetalleVentas);
+
+            if (Sesion.TienePermiso(CodigosPermiso.TALLER))
+                CrearPanel("ÓRDENES DE TALLER", Color.FromArgb(16, 185, 129), posicion % 2, posicion++ / 2, lblValorTaller, lblDetalleTaller);
+
+            if (Sesion.TienePermiso(CodigosPermiso.CONSULTA_STOCK))
+                CrearPanel("ALERTAS DE STOCK", Color.FromArgb(239, 68, 68), posicion % 2, posicion++ / 2, lblValorStock, lblDetalleStock);
+
+            if (Sesion.TienePermiso(CodigosPermiso.COMPRAS))
+                CrearPanel("COMPRAS DEL DÍA", Color.FromArgb(79, 70, 229), posicion % 2, posicion++ / 2, lblValorCompras, lblDetalleCompras);
+
+            if (posicion <= 2)
             {
-                CrearPanel("VENTAS DEL DÍA", Color.FromArgb(59, 130, 246), 0, 0, lblValorVentas, lblDetalleVentas);
-                CrearPanel("ÓRDENES DE TALLER", Color.FromArgb(16, 185, 129), 1, 0, lblValorTaller, lblDetalleTaller);
-                CrearPanel("ALERTAS DE STOCK", Color.FromArgb(239, 68, 68), 0, 1, lblValorStock, lblDetalleStock);
-                CrearPanel("COMPRAS DEL DÍA", Color.FromArgb(79, 70, 229), 1, 1, lblValorCompras, lblDetalleCompras);
+                tlpPaneles.RowStyles[1].Height = 0;
             }
         }
 
@@ -136,7 +204,7 @@ namespace GU_Tercero
                 lblValorCompras.Text = "$" + resumen.Total_Compras_Dia.ToString("N2");
                 lblDetalleCompras.Text = "Compras registradas: " + resumen.Cantidad_Compras_Dia;
 
-                if (ObtenerRol() == "Tecnico")
+                if (EsTecnico())
                 {
                     CargarResumenTecnico(gestorResumen);
                 }
@@ -144,7 +212,7 @@ namespace GU_Tercero
             catch (Exception ex)
             {
                 MessageBox.Show(
-                    "No se pudo cargar el resumen diario: " + ex.Message,
+                    "No se pudo cargar el resumen diario: " + Errores.MensajeParaUsuario(ex),
                     "Error",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Error
@@ -171,89 +239,62 @@ namespace GU_Tercero
 
             decimal comision = gestorResumen.CalcularComisionTecnico(resumen.Total_Reparaciones);
             lblValorComision.Text = "$" + comision.ToString("N2");
-            lblDetalleComision.Text = "10% del total de tus reparaciones";
+            lblDetalleComision.Text = TextoPorcentajeComision() + " del total de tus reparaciones";
         }
 
         // al abrir arma los paneles, el menu y el logo
         private void FormMenu_Load(object sender, EventArgs e)
         {
-            if (usuarioLogueado != null)
-            {
-                lblNombreUsuario.Text = usuarioLogueado.Nombre_Usuario;
-            }
-            else
-            {
-                lblNombreUsuario.Text = "admin";
-            }
+            lblNombreUsuario.Text = usuarioLogueado.Nombre_Usuario;
             lblNombreUsuario.Visible = true;
             lblNombreUsuario.Left = lblBienvenido.Right;
-            if (ObtenerRol() == "Tecnico")
+            if (EsTecnico())
             {
                 lblResumen.Text = "Resumen de Mi Trabajo en el Taller";
             }
-            CargarLogo();
-            AplicarPermisosPorRol();
+            Logo.Cargar(picLogoMenu);
+            AplicarPermisos();
         }
 
-        // oculta las opciones del menu que el rol no puede usar
-        private void AplicarPermisosPorRol()
+        // oculta las opciones del menu que el usuario no tiene permiso de usar
+        private void AplicarPermisos()
         {
-            string rol = ObtenerRol();
+            gestionDeUsuariosToolStripMenuItem.Visible = Navegacion.PuedeVer(Navegacion.USUARIOS);
+            productosToolStripMenuItem.Visible = Navegacion.PuedeVer(Navegacion.PRODUCTOS);
+            consultaStockToolStripMenuItem.Visible = Navegacion.PuedeVer(Navegacion.CONSULTA_STOCK);
+            proveedoresToolStripMenuItem.Visible = Navegacion.PuedeVer(Navegacion.PROVEEDORES);
+            ventasToolStripMenuItem.Visible = Navegacion.PuedeVer(Navegacion.VENTAS);
+            comprasToolStripMenuItem.Visible = Navegacion.PuedeVer(Navegacion.COMPRAS);
+            cajaToolStripMenuItem.Visible = Navegacion.PuedeVer(Navegacion.CAJA);
+            tallerToolStripMenuItem.Visible = Navegacion.PuedeVer(Navegacion.TALLER);
+            bitacoraToolStripMenuItem.Visible = Navegacion.PuedeVer(Navegacion.BITACORA);
+            miPerfilToolStripMenuItem.Visible = Navegacion.PuedeVer(Navegacion.MI_PERFIL);
+            configuraciónDelSistemaToolStripMenuItem.Visible = Navegacion.PuedeVer(Navegacion.CONFIGURACION);
 
-            gestionDeUsuariosToolStripMenuItem.Visible = Navegacion.PuedeVer(rol, Navegacion.USUARIOS);
-            productosToolStripMenuItem.Visible = Navegacion.PuedeVer(rol, Navegacion.PRODUCTOS);
-            consultaStockToolStripMenuItem.Visible = Navegacion.PuedeVer(rol, Navegacion.CONSULTA_STOCK);
-            proveedoresToolStripMenuItem.Visible = Navegacion.PuedeVer(rol, Navegacion.PROVEEDORES);
-            ventasToolStripMenuItem.Visible = Navegacion.PuedeVer(rol, Navegacion.VENTAS);
-            comprasToolStripMenuItem.Visible = Navegacion.PuedeVer(rol, Navegacion.COMPRAS);
-            cajaToolStripMenuItem.Visible = Navegacion.PuedeVer(rol, Navegacion.CAJA);
-            tallerToolStripMenuItem.Visible = Navegacion.PuedeVer(rol, Navegacion.TALLER);
-            bitacoraToolStripMenuItem.Visible = Navegacion.PuedeVer(rol, Navegacion.BITACORA);
-            miPerfilToolStripMenuItem.Visible = Navegacion.PuedeVer(rol, Navegacion.MI_PERFIL);
-            configuraciónDelSistemaToolStripMenuItem.Visible = Navegacion.PuedeVer(rol, Navegacion.CONFIGURACION);
-
-            btnAccesoVenta.Visible = Navegacion.PuedeVer(rol, Navegacion.VENTAS);
-            btnAccesoTaller.Visible = Navegacion.PuedeVer(rol, Navegacion.TALLER);
-            btnAccesoStock.Visible = Navegacion.PuedeVer(rol, Navegacion.CONSULTA_STOCK);
-            btnAccesoCompra.Visible = Navegacion.PuedeVer(rol, Navegacion.COMPRAS);
-        }
-
-        // carga el logo
-        private void CargarLogo()
-        {
-            try
-            {
-                string[] rutasPosibles = new string[]
-                {
-                    System.IO.Path.Combine(Application.StartupPath, "loguito trtansparente.png"),
-                    System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, @"..\..\..\loguito trtansparente.png"),
-                    System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, @"..\..\..\..\loguito trtansparente.png"),
-                    @"C:\Users\LanzceTest\Desktop\github isft\loguito trtansparente.png"
-                };
-
-                foreach (string ruta in rutasPosibles)
-                {
-                    if (System.IO.File.Exists(ruta))
-                    {
-                        picLogoMenu.Image = System.Drawing.Image.FromFile(ruta);
-                        picLogoMenu.SizeMode = PictureBoxSizeMode.Zoom;
-                        break;
-                    }
-                }
-            }
-            catch { }
+            btnAccesoVenta.Visible = Navegacion.PuedeVer(Navegacion.VENTAS);
+            btnAccesoTaller.Visible = Navegacion.PuedeVer(Navegacion.TALLER);
+            btnAccesoStock.Visible = Navegacion.PuedeVer(Navegacion.CONSULTA_STOCK);
+            btnAccesoCompra.Visible = Navegacion.PuedeVer(Navegacion.COMPRAS);
         }
 
         // abre las pantallas una atras de otra hasta que se vuelve al inicio o se cierra sesion
         private void AbrirPantalla(string pantalla)
         {
             this.Hide();
-            string rol = ObtenerRol();
 
             while (pantalla != Navegacion.MENU_PRINCIPAL)
             {
-                if (pantalla == Navegacion.CERRAR_SESION)
+                if (pantalla == Navegacion.CERRAR_SESION || sesionVencida)
                 {
+                    EsCierreSesion = true;
+                    this.Close();
+                    return;
+                }
+
+                // antes de abrir cada pantalla se controla que no le hayan cambiado los permisos
+                if (!SesionSigueVigente())
+                {
+                    CerrarPorSesionVencida();
                     EsCierreSesion = true;
                     this.Close();
                     return;
@@ -263,14 +304,34 @@ namespace GU_Tercero
 
                 using (Form form = CrearPantalla(pantalla))
                 {
-                    Navegacion.AgregarMenu(form, rol, pantalla);
+                    Navegacion.AgregarMenu(form, pantalla);
                     form.ShowDialog();
                 }
 
                 pantalla = Navegacion.Destino;
             }
 
+            if (sesionVencida)
+            {
+                EsCierreSesion = true;
+                this.Close();
+                return;
+            }
+
             this.Show();
+        }
+
+        // true si la sesion sigue valida; si no se puede consultar la base se deja seguir
+        private static bool SesionSigueVigente()
+        {
+            try
+            {
+                return Sesion.SesionVigente();
+            }
+            catch
+            {
+                return true;
+            }
         }
 
         // crea el formulario que corresponde a cada opcion del menu

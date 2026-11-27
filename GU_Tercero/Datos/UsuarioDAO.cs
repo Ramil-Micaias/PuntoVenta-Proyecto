@@ -111,8 +111,8 @@ namespace Datos
                 cmd.ExecuteNonQuery();
             }
         }
-        // guarda la contrasenia nueva (ya viene hasheada)
-        public void CambiarPassword(int idUsuario, string passwordHash)
+        // guarda la contrasenia nueva (ya viene hasheada), el historial y la bitacora en una sola transaccion
+        public void CambiarPassword(int idUsuario, string passwordHash, string modulo, string operacion, string criticidad)
         {
             using (SqlConnection conn = new SqlConnection(ConexionBD.cadenaConexion))
             {
@@ -121,6 +121,9 @@ namespace Datos
 
                 cmd.Parameters.AddWithValue("@IdUsuario", idUsuario);
                 cmd.Parameters.AddWithValue("@PasswordHash", passwordHash);
+                cmd.Parameters.AddWithValue("@Modulo", modulo);
+                cmd.Parameters.AddWithValue("@Operacion", operacion);
+                cmd.Parameters.AddWithValue("@Criticidad", criticidad);
 
                 conn.Open();
                 cmd.ExecuteNonQuery();
@@ -443,8 +446,8 @@ namespace Datos
             }
         }
 
-        // pone la contrasenia nueva cuando la recupera
-        public void ReestablecerPassword(string nombreUsuario, string passwordHash)
+        // pone la contrasenia temporal cuando la recupera, con el historial y la bitacora en una sola transaccion
+        public void ReestablecerPassword(int idUsuario, string passwordHash, string modulo, string operacion, string criticidad)
         {
             using (SqlConnection conexion = new SqlConnection (ConexionBD.cadenaConexion))
             {
@@ -452,9 +455,15 @@ namespace Datos
 
                 cmd.CommandType = CommandType.StoredProcedure;
 
-                cmd.Parameters.AddWithValue("@NombreUsuario", nombreUsuario);
+                cmd.Parameters.AddWithValue("@IdUsuario", idUsuario);
 
                 cmd.Parameters.AddWithValue("@PasswordHash", passwordHash);
+
+                cmd.Parameters.AddWithValue("@Modulo", modulo);
+
+                cmd.Parameters.AddWithValue("@Operacion", operacion);
+
+                cmd.Parameters.AddWithValue("@Criticidad", criticidad);
 
                 conexion.Open();
 

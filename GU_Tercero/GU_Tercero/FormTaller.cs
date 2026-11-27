@@ -41,10 +41,10 @@ namespace GU_Tercero
             usuarioLogueado = usuario;
         }
 
-        // true si el usuario es tecnico
-        private bool EsTecnico()
+        // true si el usuario trabaja como tecnico (ve solo sus ordenes)
+        private static bool EsTecnico()
         {
-            return usuarioLogueado != null && usuarioLogueado.Nombre_Rol == "Tecnico";
+            return Sesion.TienePermiso(CodigosPermiso.TECNICO_TALLER);
         }
 
         // al abrir carga los filtros y las ordenes
@@ -91,7 +91,7 @@ namespace GU_Tercero
             catch (Exception ex)
             {
                 MessageBox.Show(
-                    "Error al cargar los filtros: " + ex.Message,
+                    "Error al cargar los filtros: " + Errores.MensajeParaUsuario(ex),
                     "Error",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Error
@@ -152,7 +152,7 @@ namespace GU_Tercero
             catch (Exception ex)
             {
                 MessageBox.Show(
-                    "Error al consultar las órdenes: " + ex.Message,
+                    "Error al consultar las órdenes: " + Errores.MensajeParaUsuario(ex),
                     "Error",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Error
@@ -177,17 +177,18 @@ namespace GU_Tercero
 
             if (dgvOrdenes.Columns.Contains("Total"))
                 dgvOrdenes.Columns["Total"].DefaultCellStyle.Format = "0.##";
+
+            if (dgvOrdenes.Columns.Contains("Codigo_Estado"))
+                dgvOrdenes.Columns["Codigo_Estado"].Visible = false;
         }
 
         // vencida = paso la fecha prometida y no esta entregada ni cancelada
-        private static bool EstaVencida(object prometida, object estado)
+        private static bool EstaVencida(object prometida, object codigoEstado)
         {
             if (prometida == null || prometida == DBNull.Value)
                 return false;
 
-            string nombreEstado = Convert.ToString(estado) ?? string.Empty;
-
-            if (nombreEstado == "Reparado" || nombreEstado == "Entregado" || nombreEstado == "Cancelado")
+            if (GestorTaller.EstadoTerminado(Convert.ToString(codigoEstado)))
                 return false;
 
             return Convert.ToDateTime(prometida).Date < DateTime.Today;
@@ -201,7 +202,7 @@ namespace GU_Tercero
 
             DataGridViewRow fila = dgvOrdenes.Rows[e.RowIndex];
 
-            if (EstaVencida(fila.Cells["Prometida"].Value, fila.Cells["Estado"].Value))
+            if (EstaVencida(fila.Cells["Prometida"].Value, fila.Cells["Codigo_Estado"].Value))
             {
                 e.CellStyle.BackColor = colorVencida;
                 e.CellStyle.SelectionBackColor = Color.FromArgb(220, 38, 38);

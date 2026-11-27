@@ -24,8 +24,10 @@ namespace Logica
         // valida y guarda la configuracion, queda en la bitacora como critica
         public void GuardarConfiguracion(ConfiguracionSistema configuracion)
         {
+            Sesion.ExigirPermiso(CodigosPermiso.CONFIGURACION);
+
             if (configuracion.Cantidad_Preguntas < MINIMO_PREGUNTAS_RECUPERAR || configuracion.Cantidad_Preguntas > MAXIMO_PREGUNTAS_RECUPERAR)
-                throw new Exception("La cantidad de preguntas al recuperar debe ser " + MINIMO_PREGUNTAS_RECUPERAR + " o " + MAXIMO_PREGUNTAS_RECUPERAR + ".");
+                throw new ReglaNegocioException("La cantidad de preguntas al recuperar debe ser " + MINIMO_PREGUNTAS_RECUPERAR + " o " + MAXIMO_PREGUNTAS_RECUPERAR + ".");
 
             var antes = GestorBitacora.EstadoDeObjeto(configuracionDAO.ObtenerConfiguracion());
 

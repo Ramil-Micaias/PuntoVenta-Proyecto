@@ -46,10 +46,10 @@ namespace Vista
             txtBuscar.Focus();
         }
 
-        // true si el usuario es administrador
-        private bool EsAdministrador()
+        // true si el usuario puede ver el precio de costo
+        private static bool PuedeVerPrecioCosto()
         {
-            return usuarioLogueado == null || usuarioLogueado.Nombre_Rol == "Administrador";
+            return Sesion.TienePermiso(CodigosPermiso.VER_PRECIO_COSTO);
         }
 
         // llena el combo de categorias
@@ -71,7 +71,7 @@ namespace Vista
             catch (Exception ex)
             {
                 MessageBox.Show(
-                    "Error al cargar categorías: " + ex.Message,
+                    "Error al cargar categorías: " + Errores.MensajeParaUsuario(ex),
                     "Error",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Error
@@ -105,7 +105,7 @@ namespace Vista
             catch (Exception ex)
             {
                 MessageBox.Show(
-                    "Error al consultar el stock: " + ex.Message,
+                    "Error al consultar el stock: " + Errores.MensajeParaUsuario(ex),
                     "Error",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Error
@@ -128,7 +128,7 @@ namespace Vista
             if (dgvStock.Columns.Contains("Precio_Costo"))
             {
                 dgvStock.Columns["Precio_Costo"].DefaultCellStyle.Format = "0.##";
-                dgvStock.Columns["Precio_Costo"].Visible = EsAdministrador();
+                dgvStock.Columns["Precio_Costo"].Visible = PuedeVerPrecioCosto();
             }
 
             if (dgvStock.Columns.Contains("Precio_Venta"))

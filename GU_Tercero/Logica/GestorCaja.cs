@@ -29,11 +29,13 @@ namespace Logica
         // valida el saldo inicial, abre la caja y lo deja en la bitacora
         public void AbrirCaja(int idUsuario, decimal saldoInicial)
         {
+            Sesion.ExigirPermiso(CodigosPermiso.CAJA);
+
             if (idUsuario <= 0)
-                throw new Exception("Debe iniciar sesión para abrir la caja.");
+                throw new ReglaNegocioException("Debe iniciar sesión para abrir la caja.");
 
             if (saldoInicial < 0)
-                throw new Exception("El saldo inicial no puede ser negativo.");
+                throw new ReglaNegocioException("El saldo inicial no puede ser negativo.");
 
             cajaDAO.AbrirCaja(idUsuario, saldoInicial);
 
@@ -44,8 +46,10 @@ namespace Logica
         // cierra la caja y devuelve el saldo final
         public decimal CerrarCaja(int idCaja, int idUsuario)
         {
+            Sesion.ExigirPermiso(CodigosPermiso.CAJA);
+
             if (idUsuario <= 0)
-                throw new Exception("Debe iniciar sesión para cerrar la caja.");
+                throw new ReglaNegocioException("Debe iniciar sesión para cerrar la caja.");
 
             decimal saldoFinal = cajaDAO.CerrarCaja(idCaja, idUsuario);
 
@@ -86,14 +90,16 @@ namespace Logica
         private static void ValidarPeriodo(DateTime desde, DateTime hasta)
         {
             if (desde.Date > hasta.Date)
-                throw new Exception("La fecha desde no puede ser posterior a la fecha hasta.");
+                throw new ReglaNegocioException("La fecha desde no puede ser posterior a la fecha hasta.");
         }
 
         // reabre una caja cerrada, queda como operacion critica en la bitacora
         public void ReabrirCaja(int idCaja, int idUsuario)
         {
+            Sesion.ExigirPermiso(CodigosPermiso.CAJA);
+
             if (idUsuario <= 0)
-                throw new Exception("Debe iniciar sesión para reabrir la caja.");
+                throw new ReglaNegocioException("Debe iniciar sesión para reabrir la caja.");
 
             cajaDAO.ReabrirCaja(idCaja, idUsuario);
 
@@ -105,6 +111,8 @@ namespace Logica
         // valida y guarda un ingreso o egreso manual
         public decimal RegistrarMovimiento(MovimientoCaja movimiento, decimal saldoDisponible)
         {
+            Sesion.ExigirPermiso(CodigosPermiso.CAJA);
+
             ValidarMovimiento(movimiento, saldoDisponible);
             decimal saldo = cajaDAO.RegistrarMovimiento(movimiento);
 
@@ -120,27 +128,27 @@ namespace Logica
         private void ValidarMovimiento(MovimientoCaja movimiento, decimal saldoDisponible)
         {
             if (movimiento == null)
-                throw new Exception("El movimiento no puede ser nulo.");
+                throw new ReglaNegocioException("El movimiento no puede ser nulo.");
 
             if (movimiento.Id_Usuario <= 0)
-                throw new Exception("Debe iniciar sesión para registrar un movimiento.");
+                throw new ReglaNegocioException("Debe iniciar sesión para registrar un movimiento.");
 
             if (movimiento.Tipo != MovimientoCaja.INGRESO && movimiento.Tipo != MovimientoCaja.EGRESO)
-                throw new Exception("Debe seleccionar el tipo de movimiento (Ingreso o Egreso).");
+                throw new ReglaNegocioException("Debe seleccionar el tipo de movimiento (Ingreso o Egreso).");
 
             if (movimiento.Importe <= 0)
-                throw new Exception("El importe debe ser un número mayor a cero.");
+                throw new ReglaNegocioException("El importe debe ser un número mayor a cero.");
 
             string motivo = (movimiento.Motivo ?? string.Empty).Trim();
 
             if (motivo.Length == 0)
-                throw new Exception("Debe ingresar el motivo del movimiento.");
+                throw new ReglaNegocioException("Debe ingresar el motivo del movimiento.");
 
             if (motivo.Length > LARGO_MAXIMO_MOTIVO)
-                throw new Exception("El motivo no puede superar los " + LARGO_MAXIMO_MOTIVO + " caracteres.");
+                throw new ReglaNegocioException("El motivo no puede superar los " + LARGO_MAXIMO_MOTIVO + " caracteres.");
 
             if (movimiento.Tipo == MovimientoCaja.EGRESO && movimiento.Importe > saldoDisponible)
-                throw new Exception("Saldo insuficiente en caja. Saldo disponible: $" + saldoDisponible.ToString("N2") + ".");
+                throw new ReglaNegocioException("Saldo insuficiente en caja. Saldo disponible: $" + saldoDisponible.ToString("N2") + ".");
         }
     }
 }

@@ -48,22 +48,5 @@ namespace Datos
                 return tabla;
             }
         }
-
-        // se fija si el usuario tiene un permiso, por ejemplo VER_BITACORA
-        public bool UsuarioTienePermiso(int idUsuario, string codigo)
-        {
-            using (SqlConnection conn = new SqlConnection(ConexionBD.cadenaConexion))
-            {
-                SqlCommand cmd = new SqlCommand("sp_UsuarioTienePermiso", conn);
-                cmd.CommandType = CommandType.StoredProcedure;
-
-                cmd.Parameters.Add("@Id_Usuario", SqlDbType.Int).Value = idUsuario;
-                cmd.Parameters.Add("@Codigo", SqlDbType.NVarChar, 100).Value = codigo;
-
-                conn.Open();
-                object? resultado = cmd.ExecuteScalar();
-                return resultado != null && resultado != DBNull.Value && Convert.ToBoolean(resultado);
-            }
-        }
     }
 }

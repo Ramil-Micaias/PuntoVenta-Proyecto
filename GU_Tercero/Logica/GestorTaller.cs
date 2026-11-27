@@ -10,6 +10,25 @@ namespace Logica
     {
         private readonly TallerDAO tallerDAO = new TallerDAO();
 
+        // codigos fijos de los estados de la orden (columna Codigo de EstadoOrden). El nombre que se
+        // muestra se puede cambiar en la base, las reglas del taller usan siempre el codigo
+        public const string ESTADO_INGRESADO = "INGRESADO";
+        public const string ESTADO_REPARADO = "REPARADO";
+        public const string ESTADO_ENTREGADO = "ENTREGADO";
+        public const string ESTADO_CANCELADO = "CANCELADO";
+
+        // una orden entregada o cancelada ya no se puede modificar
+        public static bool EstadoCerrado(string? codigoEstado)
+        {
+            return codigoEstado == ESTADO_ENTREGADO || codigoEstado == ESTADO_CANCELADO;
+        }
+
+        // una orden reparada, entregada o cancelada ya no cuenta como vencida
+        public static bool EstadoTerminado(string? codigoEstado)
+        {
+            return codigoEstado == ESTADO_REPARADO || EstadoCerrado(codigoEstado);
+        }
+
         // clientes del taller
         public DataTable ObtenerClientes()
         {
@@ -19,6 +38,8 @@ namespace Logica
         // valida y da de alta un cliente
         public int RegistrarCliente(string apellido, string nombre, string dni, string telefono)
         {
+            Sesion.ExigirPermiso(CodigosPermiso.TALLER);
+
             ValidarCliente(ref apellido, ref nombre, ref dni, ref telefono);
 
             return tallerDAO.InsertarCliente(apellido, nombre, dni, telefono);
@@ -33,8 +54,10 @@ namespace Logica
         // valida y guarda los cambios del cliente
         public void ModificarCliente(int idCliente, string apellido, string nombre, string dni, string telefono)
         {
+            Sesion.ExigirPermiso(CodigosPermiso.TALLER);
+
             if (idCliente <= 0)
-                throw new Exception("Debe seleccionar un cliente.");
+                throw new ReglaNegocioException("Debe seleccionar un cliente.");
 
             ValidarCliente(ref apellido, ref nombre, ref dni, ref telefono);
 
@@ -50,16 +73,16 @@ namespace Logica
             telefono = (telefono ?? string.Empty).Trim();
 
             if (apellido == "" || nombre == "")
-                throw new Exception("El apellido y el nombre del cliente son obligatorios.");
+                throw new ReglaNegocioException("El apellido y el nombre del cliente son obligatorios.");
 
             if (dni == "")
-                throw new Exception("El DNI del cliente es obligatorio.");
+                throw new ReglaNegocioException("El DNI del cliente es obligatorio.");
 
             if (!SoloNumeros(dni) || dni.Length < 7 || dni.Length > 8)
-                throw new Exception("El DNI debe tener 7 u 8 números, sin puntos.");
+                throw new ReglaNegocioException("El DNI debe tener 7 u 8 números, sin puntos.");
 
             if (telefono.Length > 15)
-                throw new Exception("El teléfono no puede superar los 15 caracteres.");
+                throw new ReglaNegocioException("El teléfono no puede superar los 15 caracteres.");
         }
 
         // equipos del cliente
@@ -71,8 +94,10 @@ namespace Logica
         // valida y da de alta un equipo
         public int RegistrarEquipo(int idCliente, string tipo, string marca, string modelo, string numeroSerie, string imei, string color)
         {
+            Sesion.ExigirPermiso(CodigosPermiso.TALLER);
+
             if (idCliente <= 0)
-                throw new Exception("Primero seleccione el cliente dueño del equipo.");
+                throw new ReglaNegocioException("Primero seleccione el cliente dueño del equipo.");
 
             tipo = (tipo ?? string.Empty).Trim();
             marca = (marca ?? string.Empty).Trim();
@@ -80,10 +105,10 @@ namespace Logica
             imei = (imei ?? string.Empty).Trim();
 
             if (tipo == "" || marca == "" || modelo == "")
-                throw new Exception("El tipo, la marca y el modelo del equipo son obligatorios.");
+                throw new ReglaNegocioException("El tipo, la marca y el modelo del equipo son obligatorios.");
 
             if (imei != "" && (!SoloNumeros(imei) || imei.Length != 15))
-                throw new Exception("El IMEI debe tener 15 números.");
+                throw new ReglaNegocioException("El IMEI debe tener 15 números.");
 
             return tallerDAO.InsertarEquipo(idCliente, tipo, marca, modelo, numeroSerie, imei, color);
         }
@@ -109,6 +134,8 @@ namespace Logica
         // valida y guarda la orden
         public ResultadoOperacion GuardarOrden(OrdenReparacion orden)
         {
+            Sesion.ExigirPermiso(CodigosPermiso.TALLER);
+
             ValidarOrden(orden);
             return tallerDAO.GuardarOrden(orden);
         }
@@ -141,33 +168,33 @@ namespace Logica
         private void ValidarOrden(OrdenReparacion orden)
         {
             if (orden == null)
-                throw new Exception("La orden no puede ser nula.");
+                throw new ReglaNegocioException("La orden no puede ser nula.");
 
             if (orden.Id_Equipo <= 0)
-                throw new Exception("Debe seleccionar el cliente y el equipo.");
+                throw new ReglaNegocioException("Debe seleccionar el cliente y el equipo.");
 
             if (orden.Id_Estado <= 0)
-                throw new Exception("Debe seleccionar el estado de la orden.");
+                throw new ReglaNegocioException("Debe seleccionar el estado de la orden.");
 
             if (orden.Id_Usuario <= 0)
-                throw new Exception("Debe iniciar sesión para guardar la orden.");
+                throw new ReglaNegocioException("Debe iniciar sesión para guardar la orden.");
 
             if (string.IsNullOrWhiteSpace(orden.Falla_Declarada))
-                throw new Exception("Debe describir la falla que informa el cliente.");
+                throw new ReglaNegocioException("Debe describir la falla que informa el cliente.");
 
             orden.Falla_Declarada = orden.Falla_Declarada.Trim();
 
             if (orden.Falla_Declarada.Length > 500)
-                throw new Exception("La falla declarada no puede superar los 500 caracteres.");
+                throw new ReglaNegocioException("La falla declarada no puede superar los 500 caracteres.");
 
             if (orden.Diagnostico != null && orden.Diagnostico.Trim().Length > 500)
-                throw new Exception("El diagnóstico no puede superar los 500 caracteres.");
+                throw new ReglaNegocioException("El diagnóstico no puede superar los 500 caracteres.");
 
             if (orden.Patron_Clave != null && orden.Patron_Clave.Trim().Length > 50)
-                throw new Exception("El patrón o clave no puede superar los 50 caracteres.");
+                throw new ReglaNegocioException("El patrón o clave no puede superar los 50 caracteres.");
 
             if (orden.Costo_Mano_Obra < 0)
-                throw new Exception("La mano de obra no puede ser negativa.");
+                throw new ReglaNegocioException("La mano de obra no puede ser negativa.");
 
             if (orden.Fecha_Prometida.HasValue)
             {
@@ -181,16 +208,16 @@ namespace Logica
                 }
 
                 if (orden.Fecha_Prometida.Value.Date < registro)
-                    throw new Exception("La fecha prometida no puede ser anterior a la fecha de registro de la orden (" + registro.ToString("dd/MM/yyyy") + ").");
+                    throw new ReglaNegocioException("La fecha prometida no puede ser anterior a la fecha de registro de la orden (" + registro.ToString("dd/MM/yyyy") + ").");
             }
 
             foreach (DetalleOrdenRepuesto item in orden.Repuestos)
             {
                 if (item.Cantidad <= 0)
-                    throw new Exception("La cantidad de " + item.Repuesto + " debe ser mayor a cero.");
+                    throw new ReglaNegocioException("La cantidad de " + item.Repuesto + " debe ser mayor a cero.");
 
                 if (item.Precio_Unitario < 0)
-                    throw new Exception("El precio de " + item.Repuesto + " no puede ser negativo.");
+                    throw new ReglaNegocioException("El precio de " + item.Repuesto + " no puede ser negativo.");
             }
         }
 

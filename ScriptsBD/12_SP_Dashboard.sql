@@ -22,7 +22,7 @@ BEGIN
         (SELECT COUNT(*)
          FROM OrdenReparacion o
          INNER JOIN EstadoOrden e ON e.Id_Estado = o.Id_Estado
-         WHERE e.Nombre_Estado NOT IN ('Entregado', 'Cancelado')) AS Ordenes_Taller_Activas,
+         WHERE ISNULL(e.Codigo, '') NOT IN ('ENTREGADO', 'CANCELADO')) AS Ordenes_Taller_Activas,
 
         (SELECT COUNT(*)
          FROM Producto
@@ -52,18 +52,18 @@ BEGIN
          FROM OrdenReparacion o
          INNER JOIN EstadoOrden e ON e.Id_Estado = o.Id_Estado
          WHERE o.Id_Tecnico = @Id_Tecnico
-           AND e.Nombre_Estado <> 'Cancelado') AS Ordenes_Asignadas,
+           AND ISNULL(e.Codigo, '') <> 'CANCELADO') AS Ordenes_Asignadas,
 
         (SELECT COUNT(*)
          FROM OrdenReparacion o
          INNER JOIN EstadoOrden e ON e.Id_Estado = o.Id_Estado
          WHERE o.Id_Tecnico = @Id_Tecnico
-           AND e.Nombre_Estado IN ('Reparado', 'Entregado')) AS Ordenes_Terminadas,
+           AND e.Codigo IN ('REPARADO', 'ENTREGADO')) AS Ordenes_Terminadas,
 
         (SELECT ISNULL(SUM(o.Total_Presupuesto), 0)
          FROM OrdenReparacion o
          INNER JOIN EstadoOrden e ON e.Id_Estado = o.Id_Estado
          WHERE o.Id_Tecnico = @Id_Tecnico
-           AND e.Nombre_Estado IN ('Reparado', 'Entregado')) AS Total_Reparaciones;
+           AND e.Codigo IN ('REPARADO', 'ENTREGADO')) AS Total_Reparaciones;
 END;
 GO

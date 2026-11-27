@@ -30,9 +30,6 @@ namespace Logica
         // criticidades para el combo del filtro de la bitacora
         public static readonly string[] CRITICIDADES = { CRITICA, ADVERTENCIA, INFORMATIVA };
 
-        // permiso que hace falta para ver la bitacora
-        public const string PERMISO_VER_BITACORA = "VER_BITACORA";
-
         // columnas que no se guardan en los estados
         private static readonly HashSet<string> COLUMNAS_IGNORADAS = new HashSet<string>
         {
@@ -66,11 +63,18 @@ namespace Logica
                 bitacoraDAO.Registrar(nombreUsuario, null, null, modulo, operacion, criticidad,
                     ToJson(estadoAnterior), ToJson(estadoPosterior));
             }
-            // si falla la bitacora no cortamos la operacion del usuario
-            catch
+            // si falla la bitacora no se corta la operacion del usuario, pero el movimiento y el error
+            // quedan guardados en el archivo de errores para que no se pierda la constancia
+            catch (Exception ex)
             {
+                MovimientosNoRegistrados++;
+                Errores.RegistrarTexto("No se pudo guardar en la bitácora el movimiento [" + criticidad + "] " + modulo
+                    + " - " + operacion + " (usuario: " + nombreUsuario + "). Motivo: " + ex.Message);
             }
         }
+
+        // cantidad de movimientos que no se pudieron guardar en la bitacora desde que se abrio el programa
+        public static int MovimientosNoRegistrados { get; private set; }
 
         // guarda solo los datos que cambiaron, si no cambio nada no registra
         public static void RegistrarCambios(string modulo, string operacion, string criticidad,
@@ -162,7 +166,7 @@ namespace Logica
             TimeSpan? horaDesde, TimeSpan? horaHasta, string? movimiento, string? criticidad)
         {
             if (horaDesde.HasValue && horaHasta.HasValue && horaDesde.Value > horaHasta.Value)
-                throw new Exception("La hora desde no puede ser posterior a la hora hasta.");
+                throw new ReglaNegocioException("La hora desde no puede ser posterior a la hora hasta.");
 
             string texto = (movimiento ?? string.Empty).Trim();
             DataTable resultado = movimientos.Clone();
@@ -226,22 +230,14 @@ namespace Logica
 
                 return string.Join("; ", partes);
             }
-            catch
+            // movimientos viejos que no se guardaron como json: se muestran tal cual estan en la base
+            catch (JsonException)
             {
                 return json;
             }
-        }
-
-        // consulta el permiso, si falla devuelve false
-        public static bool UsuarioTienePermiso(int idUsuario, string codigo)
-        {
-            try
+            catch (InvalidOperationException)
             {
-                return bitacoraDAO.UsuarioTienePermiso(idUsuario, codigo);
-            }
-            catch
-            {
-                return false;
+                return json;
             }
         }
 
