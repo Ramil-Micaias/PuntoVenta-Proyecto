@@ -171,18 +171,11 @@ namespace Logica
             return usuarioDAO.ObtenerUsuarios();
         }
 
-        // el rol Usuario no se ofrece al crear o modificar
-        public const string ROL_NO_ASIGNABLE = "Usuario";
-
-        // roles que se pueden asignar (saca el rol Usuario)
+        // roles que se pueden asignar: cuales son lo decide la base (columna Asignable de Rol),
+        // no el nombre del rol
         public DataTable ObtenerRoles()
         {
-            DataTable roles = usuarioDAO.ObtenerRoles();
-
-            foreach (DataRow fila in roles.Select("Nombre_Rol = '" + ROL_NO_ASIGNABLE + "'"))
-                roles.Rows.Remove(fila);
-
-            return roles;
+            return usuarioDAO.ObtenerRoles();
         }
 
         // genera una contrasenia al azar que cumple la configuracion

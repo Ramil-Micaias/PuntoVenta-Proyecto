@@ -36,7 +36,11 @@ IF NOT EXISTS (SELECT 1 FROM Rol WHERE Nombre_Rol = 'Administrador')
     INSERT INTO Rol (Nombre_Rol, Activo) VALUES ('Administrador', 1);
 
 IF NOT EXISTS (SELECT 1 FROM Rol WHERE Nombre_Rol = 'Usuario')
-    INSERT INTO Rol (Nombre_Rol, Activo) VALUES ('Usuario', 1);
+    INSERT INTO Rol (Nombre_Rol, Activo, Asignable) VALUES ('Usuario', 1, 0);
+
+-- el rol Usuario no se ofrece al crear o modificar usuarios (solo si todavia no hay ningun rol marcado)
+UPDATE Rol SET Asignable = 0 WHERE Nombre_Rol = 'Usuario'
+    AND NOT EXISTS (SELECT 1 FROM Rol WHERE Asignable = 0);
 
 IF NOT EXISTS (SELECT 1 FROM Rol WHERE Nombre_Rol = 'Vendedor')
     INSERT INTO Rol (Nombre_Rol, Activo) VALUES ('Vendedor', 1);

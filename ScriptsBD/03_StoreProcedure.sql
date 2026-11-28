@@ -586,6 +586,7 @@ BEGIN
 END;
 GO
 
+-- roles que se pueden asignar a un usuario (activos y marcados como asignables)
 CREATE OR ALTER PROCEDURE sp_ObtenerRoles
 AS
 BEGIN
@@ -596,6 +597,7 @@ BEGIN
         Nombre_Rol
     FROM Rol
     WHERE Activo = 1
+      AND Asignable = 1
     ORDER BY Nombre_Rol;
 END;
 GO
