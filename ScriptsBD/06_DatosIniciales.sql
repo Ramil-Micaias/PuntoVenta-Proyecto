@@ -64,6 +64,11 @@ IF NOT EXISTS (SELECT 1 FROM MetodoPago WHERE Nombre = 'Transferencia Bancaria')
 
 IF NOT EXISTS (SELECT 1 FROM MetodoPago WHERE Nombre = 'Mercado Pago')
     INSERT INTO MetodoPago (Nombre) VALUES ('Mercado Pago');
+GO
+
+-- EstadoOrden tiene un indice filtrado: para escribir en la tabla hace falta QUOTED_IDENTIFIER ON (sqlcmd lo trae apagado)
+SET QUOTED_IDENTIFIER ON;
+GO
 
 IF NOT EXISTS (SELECT 1 FROM EstadoOrden WHERE Nombre_Estado = 'Ingresado')
     INSERT INTO EstadoOrden (Nombre_Estado) VALUES ('Ingresado');

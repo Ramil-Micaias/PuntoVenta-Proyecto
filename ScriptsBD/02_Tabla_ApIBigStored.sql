@@ -118,6 +118,10 @@ IF COL_LENGTH('EstadoOrden', 'Codigo') IS NULL
     ALTER TABLE EstadoOrden ADD Codigo NVARCHAR(20) NULL;
 GO
 
+-- el indice filtrado necesita QUOTED_IDENTIFIER ON (sqlcmd lo trae apagado)
+SET QUOTED_IDENTIFIER ON;
+GO
+
 IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'UX_EstadoOrden_Codigo')
     CREATE UNIQUE INDEX UX_EstadoOrden_Codigo ON EstadoOrden (Codigo) WHERE Codigo IS NOT NULL;
 GO
