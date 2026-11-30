@@ -9,6 +9,33 @@ namespace Logica
     {
         private readonly TallerDAO tallerDAO = new TallerDAO();
 
+        // codigos fijos de los estados de la orden (columna Codigo de EstadoOrden).
+        // Las reglas usan el codigo y no el nombre, asi el nombre se puede cambiar en la base sin romperlas
+        public const string ESTADO_INGRESADO = "INGRESADO";
+        public const string ESTADO_REPARADO = "REPARADO";
+        public const string ESTADO_ENTREGADO = "ENTREGADO";
+        public const string ESTADO_CANCELADO = "CANCELADO";
+
+        // una orden entregada o cancelada ya no se puede modificar
+        public static bool EstaCerrada(string codigoEstado)
+        {
+            return codigoEstado == ESTADO_ENTREGADO || codigoEstado == ESTADO_CANCELADO;
+        }
+
+        // la orden esta vencida si paso la fecha prometida y todavia no se termino
+        public static bool EstaVencida(object prometida, object codigoEstado)
+        {
+            if (prometida == null || prometida == DBNull.Value)
+                return false;
+
+            string codigo = Convert.ToString(codigoEstado);
+
+            if (codigo == ESTADO_REPARADO || EstaCerrada(codigo))
+                return false;
+
+            return Convert.ToDateTime(prometida).Date < DateTime.Today;
+        }
+
         public DataTable ObtenerClientes()
         {
             return tallerDAO.ObtenerClientes();

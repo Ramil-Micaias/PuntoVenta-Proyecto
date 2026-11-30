@@ -36,7 +36,11 @@ IF NOT EXISTS (SELECT 1 FROM Rol WHERE Nombre_Rol = 'Administrador')
     INSERT INTO Rol (Nombre_Rol, Activo) VALUES ('Administrador', 1);
 
 IF NOT EXISTS (SELECT 1 FROM Rol WHERE Nombre_Rol = 'Usuario')
-    INSERT INTO Rol (Nombre_Rol, Activo) VALUES ('Usuario', 1);
+    INSERT INTO Rol (Nombre_Rol, Activo, Asignable) VALUES ('Usuario', 1, 0);
+
+-- el rol Usuario no se ofrece al crear o modificar usuarios (solo si todavia no hay ningun rol marcado)
+UPDATE Rol SET Asignable = 0 WHERE Nombre_Rol = 'Usuario'
+    AND NOT EXISTS (SELECT 1 FROM Rol WHERE Asignable = 0);
 
 IF NOT EXISTS (SELECT 1 FROM Rol WHERE Nombre_Rol = 'Vendedor')
     INSERT INTO Rol (Nombre_Rol, Activo) VALUES ('Vendedor', 1);
@@ -88,6 +92,16 @@ IF NOT EXISTS (SELECT 1 FROM EstadoOrden WHERE Nombre_Estado = 'Entregado')
 
 IF NOT EXISTS (SELECT 1 FROM EstadoOrden WHERE Nombre_Estado = 'Cancelado')
     INSERT INTO EstadoOrden (Nombre_Estado) VALUES ('Cancelado');
+
+-- codigos fijos de los estados que tienen reglas en el taller (solo si todavia no tienen)
+UPDATE EstadoOrden SET Codigo = 'INGRESADO' WHERE Nombre_Estado = 'Ingresado'
+    AND NOT EXISTS (SELECT 1 FROM EstadoOrden WHERE Codigo = 'INGRESADO');
+UPDATE EstadoOrden SET Codigo = 'REPARADO' WHERE Nombre_Estado = 'Reparado'
+    AND NOT EXISTS (SELECT 1 FROM EstadoOrden WHERE Codigo = 'REPARADO');
+UPDATE EstadoOrden SET Codigo = 'ENTREGADO' WHERE Nombre_Estado = 'Entregado'
+    AND NOT EXISTS (SELECT 1 FROM EstadoOrden WHERE Codigo = 'ENTREGADO');
+UPDATE EstadoOrden SET Codigo = 'CANCELADO' WHERE Nombre_Estado = 'Cancelado'
+    AND NOT EXISTS (SELECT 1 FROM EstadoOrden WHERE Codigo = 'CANCELADO');
 
 IF NOT EXISTS (SELECT 1 FROM PreguntasSeguridad WHERE Pregunta = '¿Nombre de tu primera mascota?')
     INSERT INTO PreguntasSeguridad (Pregunta, Activo) VALUES ('¿Nombre de tu primera mascota?', 1);

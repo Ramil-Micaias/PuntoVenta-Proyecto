@@ -36,9 +36,10 @@ namespace GU_Tercero
             this.VisibleChanged += FormMenu_VisibleChanged;
         }
 
-        private string ObtenerRol()
+        // los que trabajan como tecnicos ven el resumen de su trabajo (sale del permiso, no del nombre del rol)
+        private bool EsTecnico()
         {
-            return usuarioLogueado?.Nombre_Rol ?? "Administrador";
+            return Sesion.TienePermiso(CodigosPermiso.TECNICO_TALLER);
         }
 
         private void FormMenu_VisibleChanged(object sender, EventArgs e)
@@ -51,28 +52,46 @@ namespace GU_Tercero
 
         private void CrearPaneles()
         {
-            string rol = ObtenerRol();
-
-            if (rol == "Tecnico")
+            if (EsTecnico())
             {
                 CrearPanel("ÓRDENES DE TALLER", Color.FromArgb(16, 185, 129), 0, 0, lblValorTaller, lblDetalleTaller);
                 CrearPanel("PROGRESO DE TRABAJO", Color.FromArgb(59, 130, 246), 1, 0, lblValorProgreso, lblDetalleProgreso);
                 CrearPanel("TOTAL DE REPARACIONES", Color.FromArgb(79, 70, 229), 0, 1, lblValorReparaciones, lblDetalleReparaciones);
-                CrearPanel("MI COMISIÓN (10%)", Color.FromArgb(217, 119, 6), 1, 1, lblValorComision, lblDetalleComision);
+                CrearPanel("MI COMISIÓN (" + GestorResumen.TextoPorcentajeComision() + ")", Color.FromArgb(217, 119, 6), 1, 1, lblValorComision, lblDetalleComision);
+                return;
             }
-            else if (rol == "Vendedor")
-            {
-                CrearPanel("VENTAS DEL DÍA", Color.FromArgb(59, 130, 246), 0, 0, lblValorVentas, lblDetalleVentas);
-                CrearPanel("ALERTAS DE STOCK", Color.FromArgb(239, 68, 68), 1, 0, lblValorStock, lblDetalleStock);
 
-                tlpPaneles.RowStyles[1].Height = 0;
-            }
-            else
+            // cada panel aparece solo si tiene el permiso de esa parte del sistema, y se acomodan en orden
+            int posicion = 0;
+
+            if (Sesion.TienePermiso(CodigosPermiso.VENTAS))
             {
-                CrearPanel("VENTAS DEL DÍA", Color.FromArgb(59, 130, 246), 0, 0, lblValorVentas, lblDetalleVentas);
-                CrearPanel("ÓRDENES DE TALLER", Color.FromArgb(16, 185, 129), 1, 0, lblValorTaller, lblDetalleTaller);
-                CrearPanel("ALERTAS DE STOCK", Color.FromArgb(239, 68, 68), 0, 1, lblValorStock, lblDetalleStock);
-                CrearPanel("COMPRAS DEL DÍA", Color.FromArgb(79, 70, 229), 1, 1, lblValorCompras, lblDetalleCompras);
+                CrearPanel("VENTAS DEL DÍA", Color.FromArgb(59, 130, 246), posicion % 2, posicion / 2, lblValorVentas, lblDetalleVentas);
+                posicion++;
+            }
+
+            if (Sesion.TienePermiso(CodigosPermiso.TALLER))
+            {
+                CrearPanel("ÓRDENES DE TALLER", Color.FromArgb(16, 185, 129), posicion % 2, posicion / 2, lblValorTaller, lblDetalleTaller);
+                posicion++;
+            }
+
+            if (Sesion.TienePermiso(CodigosPermiso.CONSULTA_STOCK))
+            {
+                CrearPanel("ALERTAS DE STOCK", Color.FromArgb(239, 68, 68), posicion % 2, posicion / 2, lblValorStock, lblDetalleStock);
+                posicion++;
+            }
+
+            if (Sesion.TienePermiso(CodigosPermiso.COMPRAS))
+            {
+                CrearPanel("COMPRAS DEL DÍA", Color.FromArgb(79, 70, 229), posicion % 2, posicion / 2, lblValorCompras, lblDetalleCompras);
+                posicion++;
+            }
+
+            // si entran todos en la primera fila, la segunda no ocupa lugar
+            if (posicion <= 2)
+            {
+                tlpPaneles.RowStyles[1].Height = 0;
             }
         }
 
@@ -129,7 +148,7 @@ namespace GU_Tercero
                 lblValorCompras.Text = "$" + resumen.Total_Compras_Dia.ToString("N2");
                 lblDetalleCompras.Text = "Compras registradas: " + resumen.Cantidad_Compras_Dia;
 
-                if (ObtenerRol() == "Tecnico")
+                if (EsTecnico())
                 {
                     CargarResumenTecnico(gestorResumen);
                 }
@@ -163,80 +182,58 @@ namespace GU_Tercero
 
             decimal comision = gestorResumen.CalcularComisionTecnico(resumen.Total_Reparaciones);
             lblValorComision.Text = "$" + comision.ToString("N2");
-            lblDetalleComision.Text = "10% del total de tus reparaciones";
+            lblDetalleComision.Text = GestorResumen.TextoPorcentajeComision() + " del total de tus reparaciones";
         }
 
         private void FormMenu_Load(object sender, EventArgs e)
         {
-            if (usuarioLogueado != null)
-            {
-                lblNombreUsuario.Text = usuarioLogueado.Nombre_Usuario;
-            }
-            else
-            {
-                lblNombreUsuario.Text = "admin";
-            }
+            lblNombreUsuario.Text = usuarioLogueado.Nombre_Usuario;
             lblNombreUsuario.Visible = true;
             lblNombreUsuario.Left = lblBienvenido.Right;
-            if (ObtenerRol() == "Tecnico")
+            if (EsTecnico())
             {
                 lblResumen.Text = "Resumen de Mi Trabajo en el Taller";
             }
             CargarLogo();
-            AplicarPermisosPorRol();
+            AplicarPermisos();
         }
 
-        private void AplicarPermisosPorRol()
+        // muestra solo las opciones para las que el usuario tiene permiso
+        private void AplicarPermisos()
         {
-            string rol = ObtenerRol();
+            gestionDeUsuariosToolStripMenuItem.Visible = Navegacion.PuedeVer(Navegacion.USUARIOS);
+            productosToolStripMenuItem.Visible = Navegacion.PuedeVer(Navegacion.PRODUCTOS);
+            consultaStockToolStripMenuItem.Visible = Navegacion.PuedeVer(Navegacion.CONSULTA_STOCK);
+            proveedoresToolStripMenuItem.Visible = Navegacion.PuedeVer(Navegacion.PROVEEDORES);
+            ventasToolStripMenuItem.Visible = Navegacion.PuedeVer(Navegacion.VENTAS);
+            comprasToolStripMenuItem.Visible = Navegacion.PuedeVer(Navegacion.COMPRAS);
+            cajaToolStripMenuItem.Visible = Navegacion.PuedeVer(Navegacion.CAJA);
+            tallerToolStripMenuItem.Visible = Navegacion.PuedeVer(Navegacion.TALLER);
+            bitacoraToolStripMenuItem.Visible = Navegacion.PuedeVer(Navegacion.BITACORA);
+            miPerfilToolStripMenuItem.Visible = Navegacion.PuedeVer(Navegacion.MI_PERFIL);
+            configuraciónDelSistemaToolStripMenuItem.Visible = Navegacion.PuedeVer(Navegacion.CONFIGURACION);
 
-            gestionDeUsuariosToolStripMenuItem.Visible = Navegacion.PuedeVer(rol, Navegacion.USUARIOS);
-            productosToolStripMenuItem.Visible = Navegacion.PuedeVer(rol, Navegacion.PRODUCTOS);
-            consultaStockToolStripMenuItem.Visible = Navegacion.PuedeVer(rol, Navegacion.CONSULTA_STOCK);
-            proveedoresToolStripMenuItem.Visible = Navegacion.PuedeVer(rol, Navegacion.PROVEEDORES);
-            ventasToolStripMenuItem.Visible = Navegacion.PuedeVer(rol, Navegacion.VENTAS);
-            comprasToolStripMenuItem.Visible = Navegacion.PuedeVer(rol, Navegacion.COMPRAS);
-            cajaToolStripMenuItem.Visible = Navegacion.PuedeVer(rol, Navegacion.CAJA);
-            tallerToolStripMenuItem.Visible = Navegacion.PuedeVer(rol, Navegacion.TALLER);
-            bitacoraToolStripMenuItem.Visible = Navegacion.PuedeVer(rol, Navegacion.BITACORA);
-            miPerfilToolStripMenuItem.Visible = Navegacion.PuedeVer(rol, Navegacion.MI_PERFIL);
-            configuraciónDelSistemaToolStripMenuItem.Visible = Navegacion.PuedeVer(rol, Navegacion.CONFIGURACION);
-
-            btnAccesoVenta.Visible = Navegacion.PuedeVer(rol, Navegacion.VENTAS);
-            btnAccesoTaller.Visible = Navegacion.PuedeVer(rol, Navegacion.TALLER);
-            btnAccesoStock.Visible = Navegacion.PuedeVer(rol, Navegacion.CONSULTA_STOCK);
-            btnAccesoCompra.Visible = Navegacion.PuedeVer(rol, Navegacion.COMPRAS);
+            btnAccesoVenta.Visible = Navegacion.PuedeVer(Navegacion.VENTAS);
+            btnAccesoTaller.Visible = Navegacion.PuedeVer(Navegacion.TALLER);
+            btnAccesoStock.Visible = Navegacion.PuedeVer(Navegacion.CONSULTA_STOCK);
+            btnAccesoCompra.Visible = Navegacion.PuedeVer(Navegacion.COMPRAS);
         }
 
         private void CargarLogo()
         {
-            try
-            {
-                string[] rutasPosibles = new string[]
-                {
-                    System.IO.Path.Combine(Application.StartupPath, "loguito trtansparente.png"),
-                    System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, @"..\..\..\loguito trtansparente.png"),
-                    System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, @"..\..\..\..\loguito trtansparente.png"),
-                    @"C:\Users\LanzceTest\Desktop\github isft\loguito trtansparente.png"
-                };
+            // el logo se copia junto al programa al compilar y al instalar
+            string ruta = System.IO.Path.Combine(Application.StartupPath, "logo_transparente.png");
 
-                foreach (string ruta in rutasPosibles)
-                {
-                    if (System.IO.File.Exists(ruta))
-                    {
-                        picLogoMenu.Image = System.Drawing.Image.FromFile(ruta);
-                        picLogoMenu.SizeMode = PictureBoxSizeMode.Zoom;
-                        break;
-                    }
-                }
+            if (System.IO.File.Exists(ruta))
+            {
+                picLogoMenu.Image = System.Drawing.Image.FromFile(ruta);
+                picLogoMenu.SizeMode = PictureBoxSizeMode.Zoom;
             }
-            catch { }
         }
 
         private void AbrirPantalla(string pantalla)
         {
             this.Hide();
-            string rol = ObtenerRol();
 
             while (pantalla != Navegacion.MENU_PRINCIPAL)
             {
@@ -247,11 +244,21 @@ namespace GU_Tercero
                     return;
                 }
 
+                // antes de abrir cada pantalla se controla que un administrador no le haya cambiado
+                // el usuario o los permisos; si los cambio, se cierra la sesion y tiene que volver a entrar
+                if (!Sesion.SesionVigente())
+                {
+                    MessageBox.Show(Sesion.MENSAJE_SESION_VENCIDA, "Sesión finalizada", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    EsCierreSesion = true;
+                    this.Close();
+                    return;
+                }
+
                 Navegacion.Destino = Navegacion.MENU_PRINCIPAL;
 
                 using (Form form = CrearPantalla(pantalla))
                 {
-                    Navegacion.AgregarMenu(form, rol, pantalla);
+                    Navegacion.AgregarMenu(form, pantalla);
                     form.ShowDialog();
                 }
 

@@ -161,9 +161,10 @@ namespace Vista
             lblTitulo.Text = "NUEVA ORDEN DE REPARACIÓN";
             lblRecepcion.Text = "Recibe: " + usuarioLogueado.Nombre_Usuario + "   |   Ingreso: " + DateTime.Now.ToString("dd/MM/yyyy HH:mm");
 
-            SeleccionarEstado("Ingresado");
+            SeleccionarEstado(GestorTaller.ESTADO_INGRESADO);
 
-            if (usuarioLogueado.Nombre_Rol == "Tecnico")
+            // si el que carga la orden trabaja como tecnico, se la asigna a el
+            if (Sesion.TienePermiso(CodigosPermiso.TECNICO_TALLER))
             {
                 cmbTecnico.SelectedValue = usuarioLogueado.Id_Usuario;
             }
@@ -177,18 +178,30 @@ namespace Vista
             txtObservacion.Visible = false;
         }
 
-        private void SeleccionarEstado(string nombreEstado)
+        // selecciona el estado por su codigo fijo (no por el nombre que se muestra)
+        private void SeleccionarEstado(string codigoEstado)
         {
             for (int i = 0; i < cmbEstado.Items.Count; i++)
             {
                 DataRowView fila = (DataRowView)cmbEstado.Items[i];
 
-                if (Convert.ToString(fila["Nombre_Estado"]) == nombreEstado)
+                if (Convert.ToString(fila["Codigo"]) == codigoEstado)
                 {
                     cmbEstado.SelectedIndex = i;
                     return;
                 }
             }
+        }
+
+        // codigo fijo del estado elegido en el combo
+        private string CodigoEstadoSeleccionado()
+        {
+            DataRowView fila = cmbEstado.SelectedItem as DataRowView;
+
+            if (fila == null)
+                return string.Empty;
+
+            return Convert.ToString(fila["Codigo"]);
         }
 
         private void CargarOrden()
@@ -284,9 +297,9 @@ namespace Vista
 
             dgvHistorial.DataSource = gestorTaller.ObtenerHistorialOrden(idOrden);
 
-            string estado = Convert.ToString(orden["Nombre_Estado"]) ?? string.Empty;
+            string codigoEstado = Convert.ToString(orden["Codigo_Estado"]);
 
-            if (estado == "Entregado" || estado == "Cancelado")
+            if (GestorTaller.EstaCerrada(codigoEstado))
             {
                 BloquearOrden();
             }
@@ -486,7 +499,9 @@ namespace Vista
                 return;
             }
 
-            if (cmbEstado.Text == "Cancelado" && repuestos.Rows.Count > 0)
+            bool cancelando = CodigoEstadoSeleccionado() == GestorTaller.ESTADO_CANCELADO;
+
+            if (cancelando && repuestos.Rows.Count > 0)
             {
                 DialogResult respuesta = MessageBox.Show(
                     "Al cancelar la orden, los repuestos cargados vuelven al stock. ¿Desea continuar?",
@@ -536,7 +551,7 @@ namespace Vista
             {
                 ResultadoOperacion resultado = gestorTaller.GuardarOrden(orden);
 
-                MensajeResultado = cmbEstado.Text == "Cancelado"
+                MensajeResultado = cancelando
                     ? "Orden " + resultado.Comprobante + " cancelada correctamente."
                     : "Orden " + resultado.Comprobante + " guardada correctamente. Total del presupuesto: " +
                       FormatoMoneda(resultado.Total);

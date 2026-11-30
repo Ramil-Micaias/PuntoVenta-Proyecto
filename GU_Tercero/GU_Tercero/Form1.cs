@@ -36,7 +36,8 @@ namespace GU_Tercero
 
         private void AbrirMenu(Usuario usuario)
         {
-            if (usuario.Nombre_Rol == "Administrador" || usuario.Nombre_Rol == "Vendedor" || usuario.Nombre_Rol == "Tecnico")
+            // si tiene permiso para alguna pantalla entra al menu; si no, solo ve su perfil
+            if (Sesion.TieneAlgunaPantalla())
             {
                 FormMenu menu = new FormMenu(usuario);
 

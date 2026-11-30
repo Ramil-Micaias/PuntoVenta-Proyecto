@@ -38,7 +38,7 @@ namespace Vista
 
         private void FormCaja_Load(object sender, EventArgs e)
         {
-            btnHistorial.Visible = usuarioLogueado == null || usuarioLogueado.Nombre_Rol == "Administrador";
+            btnHistorial.Visible = Sesion.TienePermiso(CodigosPermiso.HISTORIAL_CAJA);
 
             Grillas.Configurar(dgvMovimientos);
             CargarCaja();

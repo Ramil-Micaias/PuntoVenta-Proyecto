@@ -38,9 +38,10 @@ namespace GU_Tercero
             usuarioLogueado = usuario;
         }
 
+        // los que trabajan como tecnicos pueden filtrar solo sus ordenes (sale del permiso, no del nombre del rol)
         private bool EsTecnico()
         {
-            return usuarioLogueado != null && usuarioLogueado.Nombre_Rol == "Tecnico";
+            return Sesion.TienePermiso(CodigosPermiso.TECNICO_TALLER);
         }
 
         private void FormTaller_Load(object sender, EventArgs e)
@@ -168,19 +169,9 @@ namespace GU_Tercero
 
             if (dgvOrdenes.Columns.Contains("Total"))
                 dgvOrdenes.Columns["Total"].DefaultCellStyle.Format = "0.##";
-        }
 
-        private static bool EstaVencida(object prometida, object estado)
-        {
-            if (prometida == null || prometida == DBNull.Value)
-                return false;
-
-            string nombreEstado = Convert.ToString(estado) ?? string.Empty;
-
-            if (nombreEstado == "Reparado" || nombreEstado == "Entregado" || nombreEstado == "Cancelado")
-                return false;
-
-            return Convert.ToDateTime(prometida).Date < DateTime.Today;
+            if (dgvOrdenes.Columns.Contains("Codigo_Estado"))
+                dgvOrdenes.Columns["Codigo_Estado"].Visible = false;
         }
 
         private void dgvOrdenes_CellFormatting(object sender, DataGridViewCellFormattingEventArgs e)
@@ -190,7 +181,7 @@ namespace GU_Tercero
 
             DataGridViewRow fila = dgvOrdenes.Rows[e.RowIndex];
 
-            if (EstaVencida(fila.Cells["Prometida"].Value, fila.Cells["Estado"].Value))
+            if (GestorTaller.EstaVencida(fila.Cells["Prometida"].Value, fila.Cells["Codigo_Estado"].Value))
             {
                 e.CellStyle.BackColor = colorVencida;
                 e.CellStyle.SelectionBackColor = Color.FromArgb(220, 38, 38);

@@ -724,6 +724,7 @@ BEGIN
         Nombre_Rol
     FROM Rol
     WHERE Activo = 1
+      AND Asignable = 1
     ORDER BY Nombre_Rol;
 END;
 GO

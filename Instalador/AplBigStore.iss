@@ -32,7 +32,7 @@ Name: "escritorio"; Description: "Crear un acceso directo en el Escritorio"; Gro
 
 [Files]
 Source: "publicado\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
-Source: "..\GU_Tercero\GU_Tercero\loguito trtansparente.png"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\GU_Tercero\GU_Tercero\logo_transparente.png"; DestDir: "{app}"; Flags: ignoreversion
 Source: "AplBigStore.ico"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]

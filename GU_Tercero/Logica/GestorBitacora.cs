@@ -27,8 +27,6 @@ namespace Logica
         public static readonly string[] MODULOS = { SEGURIDAD, USUARIOS, PRODUCTOS, PROVEEDORES, VENTAS, COMPRAS, CAJA, CONFIGURACION, BACKUP };
         public static readonly string[] CRITICIDADES = { CRITICA, ADVERTENCIA, INFORMATIVA };
 
-        public const string PERMISO_VER_BITACORA = "VER_BITACORA";
-
         private static readonly HashSet<string> COLUMNAS_IGNORADAS = new HashSet<string>
         {
             "Fecha_Alta", "Ultimo_Login", "Intentos_Fallidos", "PasswordHash"
@@ -221,18 +219,6 @@ namespace Logica
             catch
             {
                 return json;
-            }
-        }
-
-        public static bool UsuarioTienePermiso(int idUsuario, string codigo)
-        {
-            try
-            {
-                return bitacoraDAO.UsuarioTienePermiso(idUsuario, codigo);
-            }
-            catch
-            {
-                return false;
             }
         }
 

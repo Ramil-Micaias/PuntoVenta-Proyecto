@@ -42,9 +42,10 @@ namespace Vista
             txtBuscar.Focus();
         }
 
-        private bool EsAdministrador()
+        // el precio de costo solo lo ve quien tiene el permiso
+        private bool PuedeVerCosto()
         {
-            return usuarioLogueado == null || usuarioLogueado.Nombre_Rol == "Administrador";
+            return Sesion.TienePermiso(CodigosPermiso.VER_PRECIO_COSTO);
         }
 
         private void CargarCategorias()
@@ -120,7 +121,7 @@ namespace Vista
             if (dgvStock.Columns.Contains("Precio_Costo"))
             {
                 dgvStock.Columns["Precio_Costo"].DefaultCellStyle.Format = "0.##";
-                dgvStock.Columns["Precio_Costo"].Visible = EsAdministrador();
+                dgvStock.Columns["Precio_Costo"].Visible = PuedeVerCosto();
             }
 
             if (dgvStock.Columns.Contains("Precio_Venta"))

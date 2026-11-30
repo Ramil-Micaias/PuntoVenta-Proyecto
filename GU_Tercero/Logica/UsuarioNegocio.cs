@@ -143,16 +143,10 @@ namespace Logica
             return usuarioDAO.ObtenerUsuarios();
         }
 
-        public const string ROL_NO_ASIGNABLE = "Usuario";
-
+        // roles que se pueden asignar: lo decide la base (columna Asignable de Rol), no el nombre del rol
         public DataTable ObtenerRoles()
         {
-            DataTable roles = usuarioDAO.ObtenerRoles();
-
-            foreach (DataRow fila in roles.Select("Nombre_Rol = '" + ROL_NO_ASIGNABLE + "'"))
-                roles.Rows.Remove(fila);
-
-            return roles;
+            return usuarioDAO.ObtenerRoles();
         }
 
         private string GenerarPasswordTemporal(ConfiguracionSistema configuracion)

@@ -1,6 +1,7 @@
 using System;
 using System.Drawing;
 using System.Windows.Forms;
+using Logica;
 
 namespace Vista
 {
@@ -22,70 +23,66 @@ namespace Vista
 
         public static string Destino = MENU_PRINCIPAL;
 
-        public static bool PuedeVer(string rol, string pantalla)
+        // cada pantalla se muestra solo si el usuario tiene su permiso (salen de la base, no del nombre del rol).
+        // Si una pantalla no tiene permiso asignado no se muestra: lo que no esta permitido, esta prohibido
+        public static bool PuedeVer(string pantalla)
         {
-            if (pantalla == MENU_PRINCIPAL || pantalla == MI_PERFIL || pantalla == CERRAR_SESION || pantalla == CONSULTA_STOCK)
-            {
+            if (pantalla == MENU_PRINCIPAL || pantalla == MI_PERFIL || pantalla == CERRAR_SESION)
                 return true;
-            }
 
-            if (pantalla == BITACORA)
-            {
-                return Logica.Sesion.PuedeVerBitacora;
-            }
+            if (pantalla == USUARIOS) return Sesion.TienePermiso(CodigosPermiso.GESTION_USUARIOS);
+            if (pantalla == PRODUCTOS) return Sesion.TienePermiso(CodigosPermiso.GESTION_PRODUCTOS);
+            if (pantalla == CONSULTA_STOCK) return Sesion.TienePermiso(CodigosPermiso.CONSULTA_STOCK);
+            if (pantalla == PROVEEDORES) return Sesion.TienePermiso(CodigosPermiso.GESTION_PROVEEDORES);
+            if (pantalla == VENTAS) return Sesion.TienePermiso(CodigosPermiso.VENTAS);
+            if (pantalla == COMPRAS) return Sesion.TienePermiso(CodigosPermiso.COMPRAS);
+            if (pantalla == CAJA) return Sesion.TienePermiso(CodigosPermiso.CAJA);
+            if (pantalla == TALLER) return Sesion.TienePermiso(CodigosPermiso.TALLER);
+            if (pantalla == BITACORA) return Sesion.TienePermiso(CodigosPermiso.VER_BITACORA);
+            if (pantalla == CONFIGURACION) return Sesion.TienePermiso(CodigosPermiso.CONFIGURACION);
 
-            if (rol == "Vendedor")
-            {
-                return pantalla == VENTAS || pantalla == CAJA;
-            }
-
-            if (rol == "Tecnico")
-            {
-                return pantalla == TALLER;
-            }
-
-            return true;
+            return false;
         }
 
-        public static void AgregarMenu(Form form, string rol, string pantallaActual)
+        public static void AgregarMenu(Form form, string pantallaActual)
         {
             MenuStrip menu = new MenuStrip();
             menu.Font = new Font("Segoe UI Semibold", 9F, FontStyle.Bold | FontStyle.Italic);
             menu.Dock = DockStyle.Top;
 
-            menu.Items.Add(CrearOpcion(MENU_PRINCIPAL, rol, pantallaActual));
+            menu.Items.Add(CrearOpcion(MENU_PRINCIPAL, pantallaActual));
 
-            menu.Items.Add(CrearOpcion(USUARIOS, rol, pantallaActual));
+            menu.Items.Add(CrearOpcion(USUARIOS, pantallaActual));
 
             ToolStripMenuItem productoYStock = new ToolStripMenuItem("Producto y Stock");
-            productoYStock.DropDownItems.Add(CrearOpcion(PRODUCTOS, rol, pantallaActual));
-            productoYStock.DropDownItems.Add(CrearOpcion(CONSULTA_STOCK, rol, pantallaActual));
+            productoYStock.DropDownItems.Add(CrearOpcion(PRODUCTOS, pantallaActual));
+            productoYStock.DropDownItems.Add(CrearOpcion(CONSULTA_STOCK, pantallaActual));
             menu.Items.Add(productoYStock);
 
-            menu.Items.Add(CrearOpcion(PROVEEDORES, rol, pantallaActual));
-            menu.Items.Add(CrearOpcion(VENTAS, rol, pantallaActual));
-            menu.Items.Add(CrearOpcion(COMPRAS, rol, pantallaActual));
-            menu.Items.Add(CrearOpcion(CAJA, rol, pantallaActual));
-            menu.Items.Add(CrearOpcion(TALLER, rol, pantallaActual));
-            menu.Items.Add(CrearOpcion(BITACORA, rol, pantallaActual));
+            menu.Items.Add(CrearOpcion(PROVEEDORES, pantallaActual));
+            menu.Items.Add(CrearOpcion(VENTAS, pantallaActual));
+            menu.Items.Add(CrearOpcion(COMPRAS, pantallaActual));
+            menu.Items.Add(CrearOpcion(CAJA, pantallaActual));
+            menu.Items.Add(CrearOpcion(TALLER, pantallaActual));
+            menu.Items.Add(CrearOpcion(BITACORA, pantallaActual));
 
             ToolStripMenuItem configuracion = new ToolStripMenuItem("Configuración");
-            configuracion.DropDownItems.Add(CrearOpcion(MI_PERFIL, rol, pantallaActual));
-            configuracion.DropDownItems.Add(CrearOpcion(CONFIGURACION, rol, pantallaActual));
+            configuracion.DropDownItems.Add(CrearOpcion(MI_PERFIL, pantallaActual));
+            configuracion.DropDownItems.Add(CrearOpcion(CONFIGURACION, pantallaActual));
             menu.Items.Add(configuracion);
 
-            menu.Items.Add(CrearOpcion(CERRAR_SESION, rol, pantallaActual));
+            menu.Items.Add(CrearOpcion(CERRAR_SESION, pantallaActual));
 
             form.Controls.Add(menu);
             form.MainMenuStrip = menu;
             form.Load += Form_Load;
         }
 
-        private static ToolStripMenuItem CrearOpcion(string pantalla, string rol, string pantallaActual)
+        private static ToolStripMenuItem CrearOpcion(string pantalla, string pantallaActual)
         {
             ToolStripMenuItem opcion = new ToolStripMenuItem(pantalla);
             opcion.Tag = pantalla;
-            opcion.Visible = PuedeVer(rol, pantalla);
+            opcion.Visible = PuedeVer(pantalla);
             opcion.Enabled = pantalla != pantallaActual;
             opcion.Click += Opcion_Click;
             return opcion;

@@ -116,26 +116,3 @@ WHERE R.Nombre_Rol = 'Administrador'
   AND P.Codigo = 'VER_BITACORA'
   AND NOT EXISTS (SELECT 1 FROM RolPermiso RP WHERE RP.Id_Rol = R.Id_Rol AND RP.Id_Permiso = P.Id_Permiso);
 GO
-
-CREATE OR ALTER PROCEDURE sp_UsuarioTienePermiso
-    @Id_Usuario INT,
-    @Codigo NVARCHAR(100)
-AS
-BEGIN
-    SET NOCOUNT ON;
-
-    DECLARE @Id_Permiso INT = (SELECT Id_Permiso FROM Permisos WHERE Codigo = @Codigo AND Activo = 1);
-    DECLARE @Concedido BIT = (SELECT Concedido FROM UsuarioPermiso WHERE Id_Usuario = @Id_Usuario AND Id_Permiso = @Id_Permiso);
-
-    IF @Id_Permiso IS NULL
-        SELECT CAST(0 AS BIT) AS Tiene;
-    ELSE IF @Concedido IS NOT NULL
-        SELECT @Concedido AS Tiene;
-    ELSE IF EXISTS (SELECT 1 FROM UsuarioRol UR
-                    INNER JOIN RolPermiso RP ON RP.Id_Rol = UR.Id_Rol AND RP.Activo = 1
-                    WHERE UR.Id_Usuario = @Id_Usuario AND RP.Id_Permiso = @Id_Permiso)
-        SELECT CAST(1 AS BIT) AS Tiene;
-    ELSE
-        SELECT CAST(0 AS BIT) AS Tiene;
-END
-GO
