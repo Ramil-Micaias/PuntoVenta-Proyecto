@@ -142,6 +142,18 @@ namespace Logica
             return usuarioDAO.CantidadPreguntasUsuario(idUsuario) >= TOTAL_PREGUNTAS;
         }
 
+        // Cada usuario carga siempre 3 preguntas, pero para recuperar o cambiar la contrasenia
+        // se piden las que diga la configuracion del sistema (2 o 3). Lo usan el login y Mi Perfil.
+        public int CantidadPreguntasAPedir()
+        {
+            ConfiguracionSistema configuracion = new ConfiguracionNegocio().ObtenerConfiguracion();
+
+            if (configuracion.Cantidad_Preguntas == 2)
+                return 2;
+
+            return 3;
+        }
+
         public DataTable ObtenerUsuarios()
         {
             return usuarioDAO.ObtenerUsuarios();

@@ -84,7 +84,7 @@ namespace GU_Tercero
 
             idsPreguntasCargadas.Clear();
 
-            int cantidad = Math.Min(preguntas.Rows.Count, configuracion.Cantidad_Preguntas == 2 ? 2 : 3);
+            int cantidad = Math.Min(preguntas.Rows.Count, negocio.CantidadPreguntasAPedir());
 
             for (int i = 0; i < cantidad; i++)
             {

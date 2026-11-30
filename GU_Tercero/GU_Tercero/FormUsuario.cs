@@ -18,6 +18,7 @@ namespace GU_Tercero
         private Paso paso = Paso.Inicio;
         private int intentosFallidos = 0;
         private readonly List<int> idsPreguntas = new List<int>();
+        private int cantidadPreguntas = 3;
 
         public FormUsuario(Usuario usuario)
         {
@@ -39,10 +40,23 @@ namespace GU_Tercero
             UsuarioNegocio negocio = new UsuarioNegocio();
             DataTable preguntas = negocio.ObtenerPreguntasUsuario(usuarioLogueado.Nombre_Usuario);
             Label[] etiquetas = { lblPreguntaUno, lblPreguntaDos, lblPreguntaTres };
+            TextBox[] respuestas = { txtRespuestaUno, txtRespuestaDos, txtRespuestaTres };
+
+            // se piden las preguntas que diga la configuracion (2 o 3), igual que al recuperar la contrasenia
+            cantidadPreguntas = negocio.CantidadPreguntasAPedir();
+            lblMensaje.Text = "Presione \"Cambiar contraseña\", responda sus " + cantidadPreguntas
+                + " preguntas de seguridad y presione \"Verificar respuestas\".";
 
             idsPreguntas.Clear();
             for (int i = 0; i < etiquetas.Length; i++)
             {
+                bool seUsa = i < cantidadPreguntas;
+                etiquetas[i].Visible = seUsa;
+                respuestas[i].Visible = seUsa;
+
+                if (!seUsa)
+                    continue;
+
                 if (i < preguntas.Rows.Count)
                 {
                     idsPreguntas.Add(Convert.ToInt32(preguntas.Rows[i]["Id_Pregunta"]));
@@ -97,7 +111,7 @@ namespace GU_Tercero
 
             if (paso == Paso.Inicio)
             {
-                if (idsPreguntas.Count < UsuarioNegocio.TOTAL_PREGUNTAS)
+                if (idsPreguntas.Count < cantidadPreguntas)
                 {
                     MessageBox.Show("No tiene sus preguntas de seguridad completas. Vuelva a iniciar sesión para cargarlas.",
                         "Cambiar contraseña", MessageBoxButtons.OK, MessageBoxIcon.Warning);
@@ -121,11 +135,12 @@ namespace GU_Tercero
         {
             string[] respuestas = { txtRespuestaUno.Text, txtRespuestaDos.Text, txtRespuestaTres.Text };
 
-            foreach (string respuesta in respuestas)
+            // solo se controlan las preguntas que se muestran
+            for (int i = 0; i < idsPreguntas.Count; i++)
             {
-                if (string.IsNullOrWhiteSpace(respuesta))
+                if (string.IsNullOrWhiteSpace(respuestas[i]))
                 {
-                    MessageBox.Show("Responda las 3 preguntas.", "Atención", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    MessageBox.Show("Responda las " + idsPreguntas.Count + " preguntas.", "Atención", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                     return;
                 }
             }
