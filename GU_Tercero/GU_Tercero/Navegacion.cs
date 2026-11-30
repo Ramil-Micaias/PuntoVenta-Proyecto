@@ -23,8 +23,6 @@ namespace Vista
 
         public static string Destino = MENU_PRINCIPAL;
 
-        // cada pantalla se muestra solo si el usuario tiene su permiso (salen de la base, no del nombre del rol).
-        // Si una pantalla no tiene permiso asignado no se muestra: lo que no esta permitido, esta prohibido
         public static bool PuedeVer(string pantalla)
         {
             if (pantalla == MENU_PRINCIPAL || pantalla == MI_PERFIL || pantalla == CERRAR_SESION)

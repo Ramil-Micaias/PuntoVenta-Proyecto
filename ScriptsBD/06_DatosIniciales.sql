@@ -38,7 +38,6 @@ IF NOT EXISTS (SELECT 1 FROM Rol WHERE Nombre_Rol = 'Administrador')
 IF NOT EXISTS (SELECT 1 FROM Rol WHERE Nombre_Rol = 'Usuario')
     INSERT INTO Rol (Nombre_Rol, Activo, Asignable) VALUES ('Usuario', 1, 0);
 
--- el rol Usuario no se ofrece al crear o modificar usuarios (solo si todavia no hay ningun rol marcado)
 UPDATE Rol SET Asignable = 0 WHERE Nombre_Rol = 'Usuario'
     AND NOT EXISTS (SELECT 1 FROM Rol WHERE Asignable = 0);
 
@@ -93,7 +92,6 @@ IF NOT EXISTS (SELECT 1 FROM EstadoOrden WHERE Nombre_Estado = 'Entregado')
 IF NOT EXISTS (SELECT 1 FROM EstadoOrden WHERE Nombre_Estado = 'Cancelado')
     INSERT INTO EstadoOrden (Nombre_Estado) VALUES ('Cancelado');
 
--- codigos fijos de los estados que tienen reglas en el taller (solo si todavia no tienen)
 UPDATE EstadoOrden SET Codigo = 'INGRESADO' WHERE Nombre_Estado = 'Ingresado'
     AND NOT EXISTS (SELECT 1 FROM EstadoOrden WHERE Codigo = 'INGRESADO');
 UPDATE EstadoOrden SET Codigo = 'REPARADO' WHERE Nombre_Estado = 'Reparado'

@@ -38,7 +38,6 @@ namespace GU_Tercero
             usuarioLogueado = usuario;
         }
 
-        // los que trabajan como tecnicos pueden filtrar solo sus ordenes (sale del permiso, no del nombre del rol)
         private bool EsTecnico()
         {
             return Sesion.TienePermiso(CodigosPermiso.TECNICO_TALLER);

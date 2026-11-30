@@ -42,7 +42,6 @@ namespace GU_Tercero
             Label[] etiquetas = { lblPreguntaUno, lblPreguntaDos, lblPreguntaTres };
             TextBox[] respuestas = { txtRespuestaUno, txtRespuestaDos, txtRespuestaTres };
 
-            // se piden las preguntas que diga la configuracion (2 o 3), igual que al recuperar la contrasenia
             cantidadPreguntas = negocio.CantidadPreguntasAPedir();
             lblMensaje.Text = "Presione \"Cambiar contraseña\", responda sus " + cantidadPreguntas
                 + " preguntas de seguridad y presione \"Verificar respuestas\".";
@@ -135,7 +134,6 @@ namespace GU_Tercero
         {
             string[] respuestas = { txtRespuestaUno.Text, txtRespuestaDos.Text, txtRespuestaTres.Text };
 
-            // solo se controlan las preguntas que se muestran
             for (int i = 0; i < idsPreguntas.Count; i++)
             {
                 if (string.IsNullOrWhiteSpace(respuestas[i]))

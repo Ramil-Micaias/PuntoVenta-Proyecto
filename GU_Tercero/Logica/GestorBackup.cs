@@ -19,7 +19,6 @@ namespace Logica
             }
             catch (IOException ex)
             {
-                // si no se puede crear la carpeta se registra; al generar el backup se avisa que no existe
                 Errores.Registrar(ex);
             }
             catch (UnauthorizedAccessException ex)

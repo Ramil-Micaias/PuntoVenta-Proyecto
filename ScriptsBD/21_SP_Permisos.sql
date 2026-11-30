@@ -1,9 +1,6 @@
 USE GU_Tercero;
 GO
 
--- Permisos del sistema. El programa no pregunta por el nombre del rol: pregunta si el usuario
--- tiene el permiso. Que permisos tiene cada rol se guarda en RolPermiso.
-
 IF NOT EXISTS (SELECT 1 FROM Permisos WHERE Codigo = 'GESTION_USUARIOS')
     INSERT INTO Permisos (Codigo, Descripcion, Modulo, Activo)
     VALUES ('GESTION_USUARIOS', N'Alta, modificación, baja y desbloqueo de usuarios', N'Usuarios', 1);
@@ -57,8 +54,6 @@ IF NOT EXISTS (SELECT 1 FROM Permisos WHERE Codigo = 'VER_BITACORA')
     VALUES ('VER_BITACORA', N'Consultar la bitácora del sistema', N'Bitácora', 1);
 GO
 
--- Carga inicial: permisos de los roles que vienen con el sistema (solo los que todavia no tienen).
--- Es el unico lugar donde aparece el nombre del rol, y es solo para cargar los datos la primera vez.
 INSERT INTO RolPermiso (Id_Rol, Id_Permiso, Activo)
 SELECT R.Id_Rol, P.Id_Permiso, 1
 FROM Rol R
@@ -71,12 +66,9 @@ INNER JOIN Permisos P ON
 WHERE NOT EXISTS (SELECT 1 FROM RolPermiso RP WHERE RP.Id_Rol = R.Id_Rol AND RP.Id_Permiso = P.Id_Permiso);
 GO
 
--- reemplazado por sp_ObtenerPermisosUsuario (ahora se traen todos los permisos juntos al iniciar sesion)
 DROP PROCEDURE IF EXISTS sp_UsuarioTienePermiso;
 GO
 
--- Codigos de los permisos que tiene un usuario: los de su rol mas los que se le dieron a el,
--- sin los que se le quitaron a el (lo que diga UsuarioPermiso manda sobre RolPermiso)
 CREATE OR ALTER PROCEDURE sp_ObtenerPermisosUsuario
     @Id_Usuario INT
 AS
@@ -101,8 +93,6 @@ BEGIN
 END
 GO
 
--- Tecnicos para asignar reparaciones: los usuarios activos que tienen el permiso TECNICO_TALLER
--- (por su rol o dado a ellos). No importa como se llame el rol.
 CREATE OR ALTER PROCEDURE sp_ObtenerTecnicos
 AS
 BEGIN
@@ -131,10 +121,6 @@ BEGIN
 END
 GO
 
--- Se fija si despues de cambiar un usuario (rol, activo o bloqueado) sigue habiendo al menos un usuario
--- activo y sin bloquear que pueda administrar usuarios (permiso GESTION_USUARIOS). Si no quedara ninguno,
--- nadie podria volver a activar a los demas. Los parametros en NULL mantienen el valor actual.
--- Devuelve 1 si queda alguno, 0 si no.
 CREATE OR ALTER PROCEDURE sp_QuedaUsuarioQueAdministre
     @Id_Usuario INT,
     @Id_Rol INT = NULL,
@@ -146,7 +132,6 @@ BEGIN
 
     DECLARE @Id_Permiso INT = (SELECT Id_Permiso FROM Permisos WHERE Codigo = 'GESTION_USUARIOS' AND Activo = 1);
 
-    -- 1) otro usuario activo y sin bloquear que tenga el permiso (por su rol o dado a el)
     IF EXISTS (
         SELECT 1
         FROM Usuario U
@@ -170,7 +155,6 @@ BEGIN
         RETURN;
     END
 
-    -- 2) si no hay otro, el mismo usuario tiene que seguir activo, sin bloquear y con el permiso despues del cambio
     DECLARE @ActivoFinal BIT, @BloqueadoFinal BIT, @RolFinal INT;
 
     SELECT @ActivoFinal = ISNULL(@Activo, U.Activo),

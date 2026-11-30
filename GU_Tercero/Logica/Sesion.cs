@@ -7,7 +7,6 @@ namespace Logica
     {
         public static Usuario? UsuarioActual { get; private set; }
 
-        // permisos con los que entro el usuario (salen de la base, no del nombre del rol)
         private static List<string> permisos = new List<string>();
 
         private static PermisoDAO permisoDAO = new PermisoDAO();
@@ -28,13 +27,11 @@ namespace Logica
             permisos = new List<string>();
         }
 
-        // true si el usuario tiene el permiso
         public static bool TienePermiso(string codigo)
         {
             return UsuarioActual != null && permisos.Contains(codigo);
         }
 
-        // true si puede entrar a alguna pantalla del menu principal
         public static bool TieneAlgunaPantalla()
         {
             return TienePermiso(CodigosPermiso.GESTION_USUARIOS)
@@ -49,8 +46,6 @@ namespace Logica
                 || TienePermiso(CodigosPermiso.VER_BITACORA);
         }
 
-        // Compara la sesion con lo que hay ahora en la base. Si un administrador lo desactivo,
-        // lo bloqueo, le cambio el rol o algun permiso, la sesion deja de valer y tiene que volver a entrar.
         public static bool SesionVigente()
         {
             if (UsuarioActual == null)

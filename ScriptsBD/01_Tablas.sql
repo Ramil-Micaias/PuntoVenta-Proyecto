@@ -203,7 +203,6 @@ BEGIN
 END
 GO
 
--- si el rol se puede elegir al crear o modificar un usuario
 IF COL_LENGTH('Rol', 'Asignable') IS NULL
     ALTER TABLE Rol ADD Asignable BIT NOT NULL CONSTRAINT DF_Rol_Asignable DEFAULT 1;
 GO

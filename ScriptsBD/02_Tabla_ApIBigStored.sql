@@ -112,8 +112,6 @@ BEGIN
 END
 GO
 
--- codigo fijo del estado: las reglas del taller usan el codigo y no el nombre,
--- asi el nombre que se muestra se puede cambiar sin que las reglas dejen de funcionar
 IF COL_LENGTH('EstadoOrden', 'Codigo') IS NULL
     ALTER TABLE EstadoOrden ADD Codigo NVARCHAR(20) NULL;
 GO

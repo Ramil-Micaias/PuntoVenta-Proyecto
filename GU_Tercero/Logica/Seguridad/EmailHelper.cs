@@ -49,7 +49,6 @@ namespace Seguridad
 
                 resultado.Enviado = true;
             }
-            // el detalle tecnico del servidor de correo se registra; al usuario se le muestra un mensaje claro
             catch (SmtpFailedRecipientsException ex)
             {
                 Logica.Errores.Registrar(ex);

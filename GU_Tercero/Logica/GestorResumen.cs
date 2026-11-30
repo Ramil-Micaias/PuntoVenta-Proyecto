@@ -24,7 +24,6 @@ namespace Logica
             return totalReparaciones * PORCENTAJE_COMISION_TECNICO;
         }
 
-        // texto del porcentaje para los carteles (ej: "10%"), sale de la misma constante que el calculo
         public static string TextoPorcentajeComision()
         {
             return (PORCENTAJE_COMISION_TECNICO * 100).ToString("0.##") + "%";

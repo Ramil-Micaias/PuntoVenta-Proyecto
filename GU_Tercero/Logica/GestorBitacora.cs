@@ -60,8 +60,6 @@ namespace Logica
             }
             catch (Exception ex)
             {
-                // si no se puede guardar en la bitacora no se corta la operacion del usuario, pero el movimiento
-                // y el motivo quedan en el archivo de errores para que no se pierda la constancia
                 Errores.RegistrarEnArchivo("No se pudo guardar en la bitácora el movimiento [" + criticidad + "] "
                     + modulo + " - " + operacion + " (usuario: " + nombreUsuario + "). Motivo: " + ex);
             }
@@ -223,7 +221,6 @@ namespace Logica
             }
             catch (JsonException)
             {
-                // movimientos viejos que no se guardaron como json: se muestran tal cual estan en la base
                 return json;
             }
         }

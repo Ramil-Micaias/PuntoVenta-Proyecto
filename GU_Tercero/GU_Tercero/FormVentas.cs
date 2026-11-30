@@ -52,8 +52,6 @@ namespace Vista
             txtBuscar.Focus();
         }
 
-        // si no se puede consultar la caja el error sube: asi un problema de conexion
-        // no se confunde con "no hay caja abierta"
         private bool HayCajaAbierta()
         {
             Caja? caja = gestorCaja.ObtenerCajaActual();

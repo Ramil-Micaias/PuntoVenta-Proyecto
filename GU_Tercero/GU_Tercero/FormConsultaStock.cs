@@ -42,7 +42,6 @@ namespace Vista
             txtBuscar.Focus();
         }
 
-        // el precio de costo solo lo ve quien tiene el permiso
         private bool PuedeVerCosto()
         {
             return Sesion.TienePermiso(CodigosPermiso.VER_PRECIO_COSTO);

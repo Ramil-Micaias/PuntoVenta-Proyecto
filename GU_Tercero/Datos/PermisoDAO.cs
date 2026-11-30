@@ -5,7 +5,6 @@ namespace Datos
 {
     public class PermisoDAO
     {
-        // codigos de los permisos que tiene el usuario (los de su rol y los que se le dieron a el)
         public List<string> ObtenerPermisosUsuario(int idUsuario)
         {
             List<string> permisos = new List<string>();
@@ -31,8 +30,6 @@ namespace Datos
             return permisos;
         }
 
-        // true si despues del cambio sigue habiendo un usuario activo que pueda administrar usuarios
-        // (rol, activo o bloqueado en null mantienen el valor actual)
         public bool QuedaUsuarioQueAdministre(int idUsuario, int? idRol, bool? activo, bool? bloqueado)
         {
             using (SqlConnection conn = new SqlConnection(ConexionBD.cadenaConexion))
@@ -42,7 +39,6 @@ namespace Datos
 
                 cmd.Parameters.Add("@Id_Usuario", SqlDbType.Int).Value = idUsuario;
 
-                // si no se pasa el valor, va NULL y el procedimiento usa el que tiene ahora
                 cmd.Parameters.Add("@Id_Rol", SqlDbType.Int).Value = DBNull.Value;
                 cmd.Parameters.Add("@Activo", SqlDbType.Bit).Value = DBNull.Value;
                 cmd.Parameters.Add("@Bloqueado", SqlDbType.Bit).Value = DBNull.Value;

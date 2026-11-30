@@ -151,8 +151,6 @@ BEGIN
 END
 GO
 
--- sp_ObtenerTecnicos esta en 21_SP_Permisos.sql (los tecnicos se buscan por permiso, no por rol)
-
 CREATE OR ALTER PROCEDURE sp_ObtenerEstadosOrden
 AS
 BEGIN

@@ -36,7 +36,6 @@ namespace GU_Tercero
 
         private void AbrirMenu(Usuario usuario)
         {
-            // si tiene permiso para alguna pantalla entra al menu; si no, solo ve su perfil
             if (Sesion.TieneAlgunaPantalla())
             {
                 FormMenu menu = new FormMenu(usuario);
@@ -184,7 +183,6 @@ namespace GU_Tercero
 
         private void CargarLogo()
         {
-            // el logo se copia junto al programa al compilar y al instalar
             string ruta = System.IO.Path.Combine(Application.StartupPath, "logo_transparente.png");
 
             if (System.IO.File.Exists(ruta))

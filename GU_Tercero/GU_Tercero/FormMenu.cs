@@ -36,7 +36,6 @@ namespace GU_Tercero
             this.VisibleChanged += FormMenu_VisibleChanged;
         }
 
-        // los que trabajan como tecnicos ven el resumen de su trabajo (sale del permiso, no del nombre del rol)
         private bool EsTecnico()
         {
             return Sesion.TienePermiso(CodigosPermiso.TECNICO_TALLER);
@@ -61,7 +60,6 @@ namespace GU_Tercero
                 return;
             }
 
-            // cada panel aparece solo si tiene el permiso de esa parte del sistema, y se acomodan en orden
             int posicion = 0;
 
             if (Sesion.TienePermiso(CodigosPermiso.VENTAS))
@@ -88,7 +86,6 @@ namespace GU_Tercero
                 posicion++;
             }
 
-            // si entran todos en la primera fila, la segunda no ocupa lugar
             if (posicion <= 2)
             {
                 tlpPaneles.RowStyles[1].Height = 0;
@@ -198,7 +195,6 @@ namespace GU_Tercero
             AplicarPermisos();
         }
 
-        // muestra solo las opciones para las que el usuario tiene permiso
         private void AplicarPermisos()
         {
             gestionDeUsuariosToolStripMenuItem.Visible = Navegacion.PuedeVer(Navegacion.USUARIOS);
@@ -221,7 +217,6 @@ namespace GU_Tercero
 
         private void CargarLogo()
         {
-            // el logo se copia junto al programa al compilar y al instalar
             string ruta = System.IO.Path.Combine(Application.StartupPath, "logo_transparente.png");
 
             if (System.IO.File.Exists(ruta))
@@ -244,8 +239,6 @@ namespace GU_Tercero
                     return;
                 }
 
-                // antes de abrir cada pantalla se controla que un administrador no le haya cambiado
-                // el usuario o los permisos; si los cambio, se cierra la sesion y tiene que volver a entrar
                 if (!Sesion.SesionVigente())
                 {
                     MessageBox.Show(Sesion.MENSAJE_SESION_VENCIDA, "Sesión finalizada", MessageBoxButtons.OK, MessageBoxIcon.Warning);

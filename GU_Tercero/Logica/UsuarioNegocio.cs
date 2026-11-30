@@ -114,8 +114,6 @@ namespace Logica
             }
             catch (Exception ex)
             {
-                // el estado solo sirve para la bitacora: si no se puede leer se registra el error
-                // y la operacion sigue, pero sin el antes/despues
                 Errores.Registrar(ex);
                 return null;
             }
@@ -143,8 +141,6 @@ namespace Logica
             return usuarioDAO.CantidadPreguntasUsuario(idUsuario) >= TOTAL_PREGUNTAS;
         }
 
-        // Cada usuario carga siempre 3 preguntas, pero para recuperar o cambiar la contrasenia
-        // se piden las que diga la configuracion del sistema (2 o 3). Lo usan el login y Mi Perfil.
         public int CantidadPreguntasAPedir()
         {
             ConfiguracionSistema configuracion = new ConfiguracionNegocio().ObtenerConfiguracion();
@@ -160,7 +156,6 @@ namespace Logica
             return usuarioDAO.ObtenerUsuarios();
         }
 
-        // roles que se pueden asignar: lo decide la base (columna Asignable de Rol), no el nombre del rol
         public DataTable ObtenerRoles()
         {
             return usuarioDAO.ObtenerRoles();
@@ -240,7 +235,6 @@ namespace Logica
             }
             catch (SqlException ex)
             {
-                // 2627 y 2601: la base rechazo un dato repetido (el DNI es unico)
                 if (ex.Number == 2627 || ex.Number == 2601)
                     throw new ReglaNegocioException("El DNI ingresado ya se encuentra registrado en el sistema.");
 
@@ -310,9 +304,6 @@ namespace Logica
                 throw new ReglaNegocioException("El nombre de usuario ya está en uso.");
         }
 
-        // Nadie puede desactivarse ni bloquearse a si mismo, y siempre tiene que quedar al menos un usuario
-        // activo que pueda administrar usuarios: si no, nadie podria volver a activar a los demas.
-        // (rol, activo o bloqueado en null mantienen el valor actual)
         private void ValidarQueQuedeAdministrador(int idUsuario, int? idRol, bool? activo, bool? bloqueado)
         {
             bool esElMismo = Sesion.UsuarioActual != null && Sesion.UsuarioActual.Id_Usuario == idUsuario;

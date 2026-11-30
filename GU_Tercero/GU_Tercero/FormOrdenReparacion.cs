@@ -163,7 +163,6 @@ namespace Vista
 
             SeleccionarEstado(GestorTaller.ESTADO_INGRESADO);
 
-            // si el que carga la orden trabaja como tecnico, se la asigna a el
             if (Sesion.TienePermiso(CodigosPermiso.TECNICO_TALLER))
             {
                 cmbTecnico.SelectedValue = usuarioLogueado.Id_Usuario;
@@ -178,7 +177,6 @@ namespace Vista
             txtObservacion.Visible = false;
         }
 
-        // selecciona el estado por su codigo fijo (no por el nombre que se muestra)
         private void SeleccionarEstado(string codigoEstado)
         {
             for (int i = 0; i < cmbEstado.Items.Count; i++)
@@ -193,7 +191,6 @@ namespace Vista
             }
         }
 
-        // codigo fijo del estado elegido en el combo
         private string CodigoEstadoSeleccionado()
         {
             DataRowView fila = cmbEstado.SelectedItem as DataRowView;
@@ -384,7 +381,6 @@ namespace Vista
                 cantidadTotal += Convert.ToInt32(existente["Cantidad"]);
             }
 
-            // lo que ya estaba cargado en la orden cuenta como disponible (ya se desconto del stock)
             int disponible = Convert.ToInt32(fila["Stock_Actual"]) + CantidadOriginal(idProducto);
             string repuesto = QuitarStockDelNombre(Convert.ToString(fila["Producto"]) ?? string.Empty);
 

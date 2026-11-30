@@ -1,7 +1,5 @@
 namespace Logica
 {
-    // Codigos de la tabla Permisos. El sistema no pregunta por el nombre del rol:
-    // pregunta si el usuario tiene el permiso. Que permisos tiene cada rol se guarda en RolPermiso.
     public static class CodigosPermiso
     {
         public const string GESTION_USUARIOS = "GESTION_USUARIOS";
