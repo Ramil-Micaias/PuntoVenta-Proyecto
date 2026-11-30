@@ -130,3 +130,64 @@ BEGIN
     ORDER BY p.Apellido, p.Nombre;
 END
 GO
+
+-- Se fija si despues de cambiar un usuario (rol, activo o bloqueado) sigue habiendo al menos un usuario
+-- activo y sin bloquear que pueda administrar usuarios (permiso GESTION_USUARIOS). Si no quedara ninguno,
+-- nadie podria volver a activar a los demas. Los parametros en NULL mantienen el valor actual.
+-- Devuelve 1 si queda alguno, 0 si no.
+CREATE OR ALTER PROCEDURE sp_QuedaUsuarioQueAdministre
+    @Id_Usuario INT,
+    @Id_Rol INT = NULL,
+    @Activo BIT = NULL,
+    @Bloqueado BIT = NULL
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    DECLARE @Id_Permiso INT = (SELECT Id_Permiso FROM Permisos WHERE Codigo = 'GESTION_USUARIOS' AND Activo = 1);
+
+    -- 1) otro usuario activo y sin bloquear que tenga el permiso (por su rol o dado a el)
+    IF EXISTS (
+        SELECT 1
+        FROM Usuario U
+        WHERE U.Id_Usuario <> @Id_Usuario
+          AND U.Activo = 1
+          AND U.Bloqueado = 0
+          AND (
+                EXISTS (SELECT 1 FROM UsuarioPermiso UP
+                        WHERE UP.Id_Usuario = U.Id_Usuario AND UP.Id_Permiso = @Id_Permiso AND UP.Concedido = 1)
+             OR (
+                    NOT EXISTS (SELECT 1 FROM UsuarioPermiso UP
+                                WHERE UP.Id_Usuario = U.Id_Usuario AND UP.Id_Permiso = @Id_Permiso)
+                AND EXISTS (SELECT 1 FROM UsuarioRol UR
+                            INNER JOIN RolPermiso RP ON RP.Id_Rol = UR.Id_Rol AND RP.Activo = 1
+                            WHERE UR.Id_Usuario = U.Id_Usuario AND RP.Id_Permiso = @Id_Permiso)
+                )
+              )
+    )
+    BEGIN
+        SELECT CAST(1 AS BIT) AS Queda;
+        RETURN;
+    END
+
+    -- 2) si no hay otro, el mismo usuario tiene que seguir activo, sin bloquear y con el permiso despues del cambio
+    DECLARE @ActivoFinal BIT, @BloqueadoFinal BIT, @RolFinal INT;
+
+    SELECT @ActivoFinal = ISNULL(@Activo, U.Activo),
+           @BloqueadoFinal = ISNULL(@Bloqueado, U.Bloqueado),
+           @RolFinal = ISNULL(@Id_Rol, (SELECT TOP 1 UR.Id_Rol FROM UsuarioRol UR WHERE UR.Id_Usuario = U.Id_Usuario))
+    FROM Usuario U
+    WHERE U.Id_Usuario = @Id_Usuario;
+
+    DECLARE @Concedido BIT = (SELECT Concedido FROM UsuarioPermiso
+                              WHERE Id_Usuario = @Id_Usuario AND Id_Permiso = @Id_Permiso);
+
+    IF @ActivoFinal = 1 AND @BloqueadoFinal = 0
+       AND (@Concedido = 1
+            OR (@Concedido IS NULL AND EXISTS (SELECT 1 FROM RolPermiso
+                                               WHERE Id_Rol = @RolFinal AND Id_Permiso = @Id_Permiso AND Activo = 1)))
+        SELECT CAST(1 AS BIT) AS Queda;
+    ELSE
+        SELECT CAST(0 AS BIT) AS Queda;
+END
+GO

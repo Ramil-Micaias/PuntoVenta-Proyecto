@@ -12,6 +12,7 @@ namespace Logica
     public class UsuarioNegocio
     {
         UsuarioDAO usuarioDAO = new UsuarioDAO();
+        PermisoDAO permisoDAO = new PermisoDAO();
 
         public Usuario ValidarLogin(string nombreUsuario, string password)
         {
@@ -258,6 +259,8 @@ namespace Logica
         {
             ValidarDatosUsuario(idUsuario, apellido, nombre, dni, correo, nombreUsuario, idRol);
 
+            ValidarQueQuedeAdministrador(idUsuario, idRol, activo, bloqueado);
+
             var antes = EstadoUsuario(idUsuario);
 
             usuarioDAO.ModificarUsuario(idUsuario, apellido, nombre, dni, correo, nombreUsuario, idRol, activo, bloqueado);
@@ -307,8 +310,26 @@ namespace Logica
                 throw new ReglaNegocioException("El nombre de usuario ya está en uso.");
         }
 
+        // Nadie puede desactivarse ni bloquearse a si mismo, y siempre tiene que quedar al menos un usuario
+        // activo que pueda administrar usuarios: si no, nadie podria volver a activar a los demas.
+        // (rol, activo o bloqueado en null mantienen el valor actual)
+        private void ValidarQueQuedeAdministrador(int idUsuario, int? idRol, bool? activo, bool? bloqueado)
+        {
+            bool esElMismo = Sesion.UsuarioActual != null && Sesion.UsuarioActual.Id_Usuario == idUsuario;
+
+            if (esElMismo && (activo == false || bloqueado == true))
+                throw new ReglaNegocioException("No puede desactivar ni bloquear su propio usuario.");
+
+            if (!permisoDAO.QuedaUsuarioQueAdministre(idUsuario, idRol, activo, bloqueado))
+                throw new ReglaNegocioException("No se puede hacer el cambio: el sistema quedaría sin ningún usuario activo "
+                    + "que pueda administrar usuarios, y nadie podría volver a activarlos. "
+                    + "Primero dele ese permiso (por ejemplo, el rol Administrador) a otro usuario activo.");
+        }
+
         public void DesactivarUsuario(int idUsuario)
         {
+            ValidarQueQuedeAdministrador(idUsuario, null, false, null);
+
             var antes = EstadoUsuario(idUsuario);
             usuarioDAO.DesactivarUsuario(idUsuario);
 
