@@ -199,7 +199,7 @@ BEGIN
         VALUES (
             @IdPersona,
             @IdTipoCorreoPersonal,
-            'delzorro00@gmail.com',
+            'eduardo.d.ferrando+admin@gmail.com',
             0,
             1
         );
@@ -293,7 +293,7 @@ BEGIN
         VALUES (
             @IdPerVend,
             @IdTipoCorreoVend,
-            'delzorro00+1@gmail.com',
+            'eduardo.d.ferrando+vendedor@gmail.com',
             0,
             1
         );
@@ -387,7 +387,7 @@ BEGIN
         VALUES (
             @IdPerTec,
             @IdTipoCorreoTec,
-            'delzorro00+2@gmail.com',
+            'eduardo.d.ferrando+tecnico@gmail.com',
             0,
             1
         );
