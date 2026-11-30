@@ -66,7 +66,7 @@ namespace Vista
             catch (Exception ex)
             {
                 MessageBox.Show(
-                    "Error al cargar categorías: " + ex.Message,
+                    "Error al cargar categorías: " + Errores.MensajeParaUsuario(ex),
                     "Error",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Error
@@ -99,7 +99,7 @@ namespace Vista
             catch (Exception ex)
             {
                 MessageBox.Show(
-                    "Error al consultar el stock: " + ex.Message,
+                    "Error al consultar el stock: " + Errores.MensajeParaUsuario(ex),
                     "Error",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Error

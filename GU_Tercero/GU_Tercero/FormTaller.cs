@@ -86,7 +86,7 @@ namespace GU_Tercero
             catch (Exception ex)
             {
                 MessageBox.Show(
-                    "Error al cargar los filtros: " + ex.Message,
+                    "Error al cargar los filtros: " + Errores.MensajeParaUsuario(ex),
                     "Error",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Error
@@ -145,7 +145,7 @@ namespace GU_Tercero
             catch (Exception ex)
             {
                 MessageBox.Show(
-                    "Error al consultar las órdenes: " + ex.Message,
+                    "Error al consultar las órdenes: " + Errores.MensajeParaUsuario(ex),
                     "Error",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Error

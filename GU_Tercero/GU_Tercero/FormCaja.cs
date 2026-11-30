@@ -53,7 +53,7 @@ namespace Vista
             catch (Exception ex)
             {
                 MessageBox.Show(
-                    "Error al cargar la caja: " + ex.Message,
+                    "Error al cargar la caja: " + Errores.MensajeParaUsuario(ex),
                     "Error",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Error
@@ -145,7 +145,7 @@ namespace Vista
             catch (Exception ex)
             {
                 MessageBox.Show(
-                    "Error al cargar los movimientos: " + ex.Message,
+                    "Error al cargar los movimientos: " + Errores.MensajeParaUsuario(ex),
                     "Error",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Error
@@ -199,7 +199,7 @@ namespace Vista
             }
             catch (Exception ex)
             {
-                MessageBox.Show(ex.Message, "Atención", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show(Errores.MensajeParaUsuario(ex), "Atención", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 CargarCaja();
             }
         }
@@ -226,7 +226,7 @@ namespace Vista
             }
             catch (Exception ex)
             {
-                MessageBox.Show(ex.Message, "Atención", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show(Errores.MensajeParaUsuario(ex), "Atención", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 CargarCaja();
             }
         }
@@ -261,7 +261,7 @@ namespace Vista
             }
             catch (Exception ex)
             {
-                MessageBox.Show(ex.Message, "Atención", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show(Errores.MensajeParaUsuario(ex), "Atención", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 CargarCaja();
             }
         }

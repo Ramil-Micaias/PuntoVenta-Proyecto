@@ -61,49 +61,49 @@ namespace Logica
         private void ValidarCompra(Compra compra)
         {
             if (compra == null)
-                throw new Exception("La compra no puede ser nula.");
+                throw new ReglaNegocioException("La compra no puede ser nula.");
 
             if (compra.Detalles == null || compra.Detalles.Count == 0)
-                throw new Exception("Debe agregar al menos un producto al detalle de la compra.");
+                throw new ReglaNegocioException("Debe agregar al menos un producto al detalle de la compra.");
 
             if (compra.Id_Usuario <= 0)
-                throw new Exception("Debe iniciar sesión para registrar una compra.");
+                throw new ReglaNegocioException("Debe iniciar sesión para registrar una compra.");
 
             if (compra.Id_Proveedor <= 0)
-                throw new Exception("Debe seleccionar un proveedor.");
+                throw new ReglaNegocioException("Debe seleccionar un proveedor.");
 
             if (compra.Id_MetodoPago <= 0)
-                throw new Exception("Debe seleccionar un método de pago.");
+                throw new ReglaNegocioException("Debe seleccionar un método de pago.");
 
             foreach (DetalleCompra item in compra.Detalles)
             {
                 if (item.Id_Producto <= 0)
-                    throw new Exception("La compra contiene un producto inválido.");
+                    throw new ReglaNegocioException("La compra contiene un producto inválido.");
 
                 if (item.Cantidad <= 0)
-                    throw new Exception("La cantidad de " + item.Producto + " debe ser mayor a cero.");
+                    throw new ReglaNegocioException("La cantidad de " + item.Producto + " debe ser mayor a cero.");
 
                 if (item.Precio_Costo_Unitario <= 0)
-                    throw new Exception("El costo unitario de " + item.Producto + " debe ser mayor a cero.");
+                    throw new ReglaNegocioException("El costo unitario de " + item.Producto + " debe ser mayor a cero.");
             }
 
             if (compra.Subtotal <= 0)
-                throw new Exception("El total de la compra debe ser mayor a cero.");
+                throw new ReglaNegocioException("El total de la compra debe ser mayor a cero.");
 
             if (compra.Pagos.Count == 0)
-                throw new Exception("Debe indicar cómo se paga la compra.");
+                throw new ReglaNegocioException("Debe indicar cómo se paga la compra.");
 
             foreach (PagoCompra pago in compra.Pagos)
             {
                 if (pago.Id_MetodoPago <= 0)
-                    throw new Exception("Hay un pago sin método de pago.");
+                    throw new ReglaNegocioException("Hay un pago sin método de pago.");
 
                 if (pago.Importe <= 0)
-                    throw new Exception("El importe de cada pago debe ser mayor a cero.");
+                    throw new ReglaNegocioException("El importe de cada pago debe ser mayor a cero.");
             }
 
             if (compra.TotalPagos != compra.Total)
-                throw new Exception("La suma de los pagos ($" + compra.TotalPagos.ToString("N2") + ") no coincide con el total de la compra ($" + compra.Total.ToString("N2") + ").");
+                throw new ReglaNegocioException("La suma de los pagos ($" + compra.TotalPagos.ToString("N2") + ") no coincide con el total de la compra ($" + compra.Total.ToString("N2") + ").");
         }
     }
 }

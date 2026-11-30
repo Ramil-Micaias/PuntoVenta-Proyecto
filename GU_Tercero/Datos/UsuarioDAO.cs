@@ -336,31 +336,24 @@ namespace Datos
 
         public int InsertarUsuarioCompleto(string apellido, string nombre, string dni, string correo, string nombreUsuario, string passwordHash, int idRol)
         {
-            try
+            using (SqlConnection conn = new SqlConnection(ConexionBD.cadenaConexion))
             {
-                using (SqlConnection conn = new SqlConnection(ConexionBD.cadenaConexion))
-                {
-                    SqlCommand cmd = new SqlCommand("sp_InsertarUsuario", conn);
-                    cmd.CommandType = CommandType.StoredProcedure;
+                SqlCommand cmd = new SqlCommand("sp_InsertarUsuario", conn);
+                cmd.CommandType = CommandType.StoredProcedure;
 
-                    cmd.Parameters.AddWithValue("@Apellido", apellido);
-                    cmd.Parameters.AddWithValue("@Nombre", nombre);
-                    cmd.Parameters.AddWithValue("@DNI", dni);
-                    cmd.Parameters.AddWithValue("@Direccion_Correo", correo);
-                    cmd.Parameters.AddWithValue("@NombreUsuario", nombreUsuario);
-                    cmd.Parameters.AddWithValue("@PasswordHash", passwordHash);
-                    cmd.Parameters.AddWithValue("@IdRol", idRol);
+                cmd.Parameters.AddWithValue("@Apellido", apellido);
+                cmd.Parameters.AddWithValue("@Nombre", nombre);
+                cmd.Parameters.AddWithValue("@DNI", dni);
+                cmd.Parameters.AddWithValue("@Direccion_Correo", correo);
+                cmd.Parameters.AddWithValue("@NombreUsuario", nombreUsuario);
+                cmd.Parameters.AddWithValue("@PasswordHash", passwordHash);
+                cmd.Parameters.AddWithValue("@IdRol", idRol);
 
-                    conn.Open();
+                conn.Open();
 
-                    int idUsuario = Convert.ToInt32(cmd.ExecuteScalar());
+                int idUsuario = Convert.ToInt32(cmd.ExecuteScalar());
 
-                    return idUsuario;
-                }
-            }
-            catch (SqlException ex) when (ex.Number == 2627 || ex.Number == 2601)
-            {
-                throw new Exception("El DNI ingresado ya se encuentra registrado en el sistema.");
+                return idUsuario;
             }
         }
 

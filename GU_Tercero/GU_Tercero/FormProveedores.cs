@@ -102,7 +102,7 @@ namespace Vista
             catch (Exception ex)
             {
                 MessageBox.Show(
-                    "Error al cargar proveedores: " + ex.Message,
+                    "Error al cargar proveedores: " + Errores.MensajeParaUsuario(ex),
                     "Error",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Error
@@ -201,7 +201,7 @@ namespace Vista
             catch (Exception ex)
             {
                 MessageBox.Show(
-                    ex.Message,
+                    Errores.MensajeParaUsuario(ex),
                     "Atención",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Warning
@@ -282,7 +282,7 @@ namespace Vista
             catch (Exception ex)
             {
                 MessageBox.Show(
-                    ex.Message,
+                    Errores.MensajeParaUsuario(ex),
                     "Atención",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Warning

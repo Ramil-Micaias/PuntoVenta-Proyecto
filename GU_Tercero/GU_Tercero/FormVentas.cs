@@ -52,30 +52,36 @@ namespace Vista
             txtBuscar.Focus();
         }
 
+        // si no se puede consultar la caja el error sube: asi un problema de conexion
+        // no se confunde con "no hay caja abierta"
         private bool HayCajaAbierta()
         {
-            try
-            {
-                Caja? caja = gestorCaja.ObtenerCajaActual();
-                return caja != null && caja.Abierta;
-            }
-            catch
-            {
-                return false;
-            }
+            Caja? caja = gestorCaja.ObtenerCajaActual();
+            return caja != null && caja.Abierta;
         }
 
         private void AvisarSiNoHayCaja()
         {
-            if (HayCajaAbierta())
+            string aviso;
+
+            try
             {
-                return;
+                if (HayCajaAbierta())
+                {
+                    return;
+                }
+
+                aviso = "No hay una caja abierta. Abra la caja del día en \"Caja Diaria\" para poder vender.";
+            }
+            catch (Exception ex)
+            {
+                aviso = "No se pudo verificar el estado de la caja. " + Errores.MensajeParaUsuario(ex);
             }
 
             lblResultado.Visible = false;
             lblAyuda.Visible = true;
             lblAyuda.ForeColor = Color.FromArgb(239, 68, 68);
-            lblAyuda.Text = "No hay una caja abierta. Abra la caja del día en \"Caja Diaria\" para poder vender.";
+            lblAyuda.Text = aviso;
         }
 
         private void ConfigurarGrids()
@@ -150,7 +156,7 @@ namespace Vista
             catch (Exception ex)
             {
                 MessageBox.Show(
-                    "Error al cargar categorías: " + ex.Message,
+                    "Error al cargar categorías: " + Errores.MensajeParaUsuario(ex),
                     "Error",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Error
@@ -171,7 +177,7 @@ namespace Vista
             catch (Exception ex)
             {
                 MessageBox.Show(
-                    "Error al cargar métodos de pago: " + ex.Message,
+                    "Error al cargar métodos de pago: " + Errores.MensajeParaUsuario(ex),
                     "Error",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Error
@@ -209,7 +215,7 @@ namespace Vista
             catch (Exception ex)
             {
                 MessageBox.Show(
-                    "Error al buscar productos: " + ex.Message,
+                    "Error al buscar productos: " + Errores.MensajeParaUsuario(ex),
                     "Error",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Error
@@ -550,7 +556,24 @@ namespace Vista
                 return;
             }
 
-            if (!HayCajaAbierta())
+            bool hayCaja;
+
+            try
+            {
+                hayCaja = HayCajaAbierta();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(
+                    "No se pudo verificar el estado de la caja.\n" + Errores.MensajeParaUsuario(ex),
+                    "Error",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error
+                );
+                return;
+            }
+
+            if (!hayCaja)
             {
                 MessageBox.Show(
                     "No hay una caja abierta. Abra la caja del día en \"Caja Diaria\" antes de vender.",
@@ -660,7 +683,7 @@ namespace Vista
             catch (Exception ex)
             {
                 MessageBox.Show(
-                    ex.Message,
+                    Errores.MensajeParaUsuario(ex),
                     "Atención",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Warning

@@ -66,7 +66,7 @@ namespace Vista
             }
             catch (Exception ex)
             {
-                MessageBox.Show("Error al cargar los medios de pago: " + ex.Message, "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                MessageBox.Show("Error al cargar los medios de pago: " + Errores.MensajeParaUsuario(ex), "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
 
@@ -103,7 +103,7 @@ namespace Vista
             }
             catch (Exception ex)
             {
-                MessageBox.Show(ex.Message, "Atención", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show(Errores.MensajeParaUsuario(ex), "Atención", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
         }
 
@@ -127,7 +127,7 @@ namespace Vista
             }
             catch (Exception ex)
             {
-                MessageBox.Show(ex.Message, "Atención", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show(Errores.MensajeParaUsuario(ex), "Atención", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
         }
 

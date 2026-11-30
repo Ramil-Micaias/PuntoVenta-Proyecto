@@ -65,7 +65,7 @@ namespace Vista
             catch (Exception ex)
             {
                 MessageBox.Show(
-                    Idioma.Texto("Msg_ErrorProveedores", "Error al cargar los proveedores: ") + ex.Message,
+                    Idioma.Texto("Msg_ErrorProveedores", "Error al cargar los proveedores: ") + Errores.MensajeParaUsuario(ex),
                     Idioma.Texto("Titulo_Error", "Error"),
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Error
@@ -91,7 +91,7 @@ namespace Vista
             catch (Exception ex)
             {
                 MessageBox.Show(
-                    Idioma.Texto("Msg_ErrorCategorias", "Error al cargar las categorías: ") + ex.Message,
+                    Idioma.Texto("Msg_ErrorCategorias", "Error al cargar las categorías: ") + Errores.MensajeParaUsuario(ex),
                     Idioma.Texto("Titulo_Error", "Error"),
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Error
@@ -113,7 +113,7 @@ namespace Vista
             catch (Exception ex)
             {
                 MessageBox.Show(
-                    Idioma.Texto("Msg_ErrorProductos", "Error al cargar productos: ") + ex.Message,
+                    Idioma.Texto("Msg_ErrorProductos", "Error al cargar productos: ") + Errores.MensajeParaUsuario(ex),
                     Idioma.Texto("Titulo_Error", "Error"),
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Error
@@ -207,7 +207,7 @@ namespace Vista
             catch (Exception ex)
             {
                 MessageBox.Show(
-                    ex.Message,
+                    Errores.MensajeParaUsuario(ex),
                     Idioma.Texto("Titulo_Atencion", "Atención"),
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Warning
@@ -265,7 +265,7 @@ namespace Vista
             catch (Exception ex)
             {
                 MessageBox.Show(
-                    ex.Message,
+                    Errores.MensajeParaUsuario(ex),
                     Idioma.Texto("Titulo_Atencion", "Atención"),
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Warning
@@ -367,27 +367,27 @@ namespace Vista
         private Producto LeerProducto()
         {
             if (cmbCategoria.SelectedValue == null)
-                throw new Exception(Idioma.Texto("Msg_FaltaCategoria", "Debe seleccionar una categoría."));
+                throw new ReglaNegocioException(Idioma.Texto("Msg_FaltaCategoria", "Debe seleccionar una categoría."));
 
             if (cmbProveedor.SelectedValue == null)
-                throw new Exception(Idioma.Texto("Msg_FaltaProveedor", "Debe seleccionar el proveedor del producto."));
+                throw new ReglaNegocioException(Idioma.Texto("Msg_FaltaProveedor", "Debe seleccionar el proveedor del producto."));
 
             if (cmbProveedor.SelectedItem is DataRowView proveedor && !Convert.ToBoolean(proveedor["Activo"]))
-                throw new Exception(Idioma.Texto("Msg_ProveedorDadoDeBaja", "El proveedor elegido está dado de baja. Elija un proveedor activo."));
+                throw new ReglaNegocioException(Idioma.Texto("Msg_ProveedorDadoDeBaja", "El proveedor elegido está dado de baja. Elija un proveedor activo."));
 
             if (string.IsNullOrWhiteSpace(txtNombreProducto.Text) || string.IsNullOrWhiteSpace(txtDescripcion.Text)
                 || string.IsNullOrWhiteSpace(txtPrecioVenta.Text) || string.IsNullOrWhiteSpace(txtStockActual.Text)
                 || string.IsNullOrWhiteSpace(txtStockMinimo.Text))
-                throw new Exception(Idioma.Texto("Msg_CamposObligatorios", "Todos los campos son obligatorios."));
+                throw new ReglaNegocioException(Idioma.Texto("Msg_CamposObligatorios", "Todos los campos son obligatorios."));
 
             if (!LeerPrecio(txtPrecioVenta.Text, out decimal precio))
-                throw new Exception(Idioma.Texto("Msg_PrecioInvalido", "El precio de venta debe ser un número (por ejemplo 15000 o 15000,50)."));
+                throw new ReglaNegocioException(Idioma.Texto("Msg_PrecioInvalido", "El precio de venta debe ser un número (por ejemplo 15000 o 15000,50)."));
 
             if (!int.TryParse(txtStockActual.Text.Trim(), out int stockActual))
-                throw new Exception(Idioma.Texto("Msg_StockActualInvalido", "El stock actual debe ser un número entero."));
+                throw new ReglaNegocioException(Idioma.Texto("Msg_StockActualInvalido", "El stock actual debe ser un número entero."));
 
             if (!int.TryParse(txtStockMinimo.Text.Trim(), out int stockMinimo))
-                throw new Exception(Idioma.Texto("Msg_StockMinimoInvalido", "El stock mínimo debe ser un número entero."));
+                throw new ReglaNegocioException(Idioma.Texto("Msg_StockMinimoInvalido", "El stock mínimo debe ser un número entero."));
 
             return new Producto()
             {
@@ -459,7 +459,7 @@ namespace Vista
             catch (Exception ex)
             {
                 MessageBox.Show(
-                    ex.Message,
+                    Errores.MensajeParaUsuario(ex),
                     Idioma.Texto("Titulo_Atencion", "Atención"),
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Warning
@@ -595,7 +595,7 @@ namespace Vista
             catch (Exception ex)
             {
                 MessageBox.Show(
-                    ex.Message,
+                    Errores.MensajeParaUsuario(ex),
                     Idioma.Texto("Titulo_Atencion", "Atención"),
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Warning
@@ -626,7 +626,7 @@ namespace Vista
             catch (Exception ex)
             {
                 MessageBox.Show(
-                    ex.Message,
+                    Errores.MensajeParaUsuario(ex),
                     Idioma.Texto("Titulo_Atencion", "Atención"),
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Warning
@@ -682,7 +682,7 @@ namespace Vista
             catch (Exception ex)
             {
                 MessageBox.Show(
-                    ex.Message,
+                    Errores.MensajeParaUsuario(ex),
                     Idioma.Texto("Titulo_Atencion", "Atención"),
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Warning

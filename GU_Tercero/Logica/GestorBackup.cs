@@ -17,8 +17,14 @@ namespace Logica
             {
                 Directory.CreateDirectory(CARPETA_POR_DEFECTO);
             }
-            catch
+            catch (IOException ex)
             {
+                // si no se puede crear la carpeta se registra; al generar el backup se avisa que no existe
+                Errores.Registrar(ex);
+            }
+            catch (UnauthorizedAccessException ex)
+            {
+                Errores.Registrar(ex);
             }
             return CARPETA_POR_DEFECTO;
         }
@@ -26,10 +32,10 @@ namespace Logica
         public string GenerarBackup(string carpeta)
         {
             if (string.IsNullOrWhiteSpace(carpeta))
-                throw new Exception("Debe elegir la carpeta donde guardar el backup.");
+                throw new ReglaNegocioException("Debe elegir la carpeta donde guardar el backup.");
 
             if (!Directory.Exists(carpeta))
-                throw new Exception("La carpeta elegida no existe.");
+                throw new ReglaNegocioException("La carpeta elegida no existe.");
 
             try
             {
@@ -45,12 +51,13 @@ namespace Logica
                 GestorBitacora.Registrar(GestorBitacora.BACKUP, "Error al generar el backup en " + carpeta + ".", GestorBitacora.CRITICA);
 
                 if (ex.Message.Contains("error 5"))
-                    throw new Exception("SQL Server no tiene permiso para escribir en esa carpeta. Elija otra, por ejemplo " + CARPETA_POR_DEFECTO + ".");
+                    throw new ReglaNegocioException("SQL Server no tiene permiso para escribir en esa carpeta. Elija otra, por ejemplo " + CARPETA_POR_DEFECTO + ".");
 
                 if (ex.Message.Contains("error 112"))
-                    throw new Exception("No hay espacio suficiente en el disco para guardar el backup.");
+                    throw new ReglaNegocioException("No hay espacio suficiente en el disco para guardar el backup.");
 
-                throw new Exception("No se pudo generar el backup: " + ex.Message);
+                Errores.Registrar(ex);
+                throw new ReglaNegocioException("No se pudo generar el backup. El detalle del error quedó registrado para el administrador.");
             }
         }
     }

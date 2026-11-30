@@ -23,8 +23,9 @@ namespace Logica
         public const string CAJA = "Caja";
         public const string CONFIGURACION = "Configuración";
         public const string BACKUP = "Backup";
+        public const string SISTEMA = "Sistema";
 
-        public static readonly string[] MODULOS = { SEGURIDAD, USUARIOS, PRODUCTOS, PROVEEDORES, VENTAS, COMPRAS, CAJA, CONFIGURACION, BACKUP };
+        public static readonly string[] MODULOS = { SEGURIDAD, USUARIOS, PRODUCTOS, PROVEEDORES, VENTAS, COMPRAS, CAJA, CONFIGURACION, BACKUP, SISTEMA };
         public static readonly string[] CRITICIDADES = { CRITICA, ADVERTENCIA, INFORMATIVA };
 
         private static readonly HashSet<string> COLUMNAS_IGNORADAS = new HashSet<string>
@@ -57,8 +58,12 @@ namespace Logica
                 bitacoraDAO.Registrar(nombreUsuario, null, null, modulo, operacion, criticidad,
                     ToJson(estadoAnterior), ToJson(estadoPosterior));
             }
-            catch
+            catch (Exception ex)
             {
+                // si no se puede guardar en la bitacora no se corta la operacion del usuario, pero el movimiento
+                // y el motivo quedan en el archivo de errores para que no se pierda la constancia
+                Errores.RegistrarEnArchivo("No se pudo guardar en la bitácora el movimiento [" + criticidad + "] "
+                    + modulo + " - " + operacion + " (usuario: " + nombreUsuario + "). Motivo: " + ex);
             }
         }
 
@@ -130,7 +135,7 @@ namespace Logica
         public static DataTable Listar(DateTime desde, DateTime hasta, string? criticidad, string? modulo, string? texto)
         {
             if (desde.Date > hasta.Date)
-                throw new Exception("La fecha desde no puede ser posterior a la fecha hasta.");
+                throw new ReglaNegocioException("La fecha desde no puede ser posterior a la fecha hasta.");
 
             return bitacoraDAO.Listar(desde, hasta, criticidad, modulo, string.IsNullOrWhiteSpace(texto) ? null : texto.Trim());
         }
@@ -154,7 +159,7 @@ namespace Logica
             TimeSpan? horaDesde, TimeSpan? horaHasta, string? movimiento, string? criticidad)
         {
             if (horaDesde.HasValue && horaHasta.HasValue && horaDesde.Value > horaHasta.Value)
-                throw new Exception("La hora desde no puede ser posterior a la hora hasta.");
+                throw new ReglaNegocioException("La hora desde no puede ser posterior a la hora hasta.");
 
             string texto = (movimiento ?? string.Empty).Trim();
             DataTable resultado = movimientos.Clone();
@@ -216,25 +221,9 @@ namespace Logica
 
                 return string.Join("; ", partes);
             }
-            catch
+            catch (JsonException)
             {
-                return json;
-            }
-        }
-
-        public static string FormatearJson(string? json)
-        {
-            if (string.IsNullOrWhiteSpace(json))
-                return "(sin datos)";
-
-            try
-            {
-                using JsonDocument documento = JsonDocument.Parse(json);
-                return JsonSerializer.Serialize(documento.RootElement,
-                    new JsonSerializerOptions { WriteIndented = true, Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping });
-            }
-            catch
-            {
+                // movimientos viejos que no se guardaron como json: se muestran tal cual estan en la base
                 return json;
             }
         }

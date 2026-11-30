@@ -156,7 +156,7 @@ namespace GU_Tercero
             catch (Exception ex)
             {
                 MessageBox.Show(
-                    "No se pudo cargar el resumen diario: " + ex.Message,
+                    "No se pudo cargar el resumen diario: " + Errores.MensajeParaUsuario(ex),
                     "Error",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Error

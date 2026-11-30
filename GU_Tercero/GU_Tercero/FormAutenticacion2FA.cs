@@ -48,7 +48,7 @@ namespace GU_Tercero
             }
             catch (Exception ex)
             {
-                MessageBox.Show("No se pudo validar el código: " + ex.Message, "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                MessageBox.Show("No se pudo validar el código: " + Errores.MensajeParaUsuario(ex), "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
                 return;
             }
 

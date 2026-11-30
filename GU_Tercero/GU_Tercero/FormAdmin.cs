@@ -261,7 +261,7 @@ namespace GU_Tercero
             catch (Exception ex)
             {
                 Cursor = Cursors.Default;
-                MessageBox.Show(ex.Message, "Atención", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show(Errores.MensajeParaUsuario(ex), "Atención", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
         }
 
@@ -283,7 +283,7 @@ namespace GU_Tercero
             }
             catch (Exception ex)
             {
-                MessageBox.Show(ex.Message, "Atención", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show(Errores.MensajeParaUsuario(ex), "Atención", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
         }
 
@@ -339,7 +339,7 @@ namespace GU_Tercero
             }
             catch (Exception ex)
             {
-                MessageBox.Show("Error al cambiar el estado del usuario.\n" + ex.Message);
+                MessageBox.Show("Error al cambiar el estado del usuario.\n" + Errores.MensajeParaUsuario(ex));
             }
         }
 

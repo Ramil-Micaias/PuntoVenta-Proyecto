@@ -41,7 +41,7 @@ namespace Vista
             catch (Exception ex)
             {
                 MessageBox.Show(
-                    ex.Message,
+                    Errores.MensajeParaUsuario(ex),
                     "Atención",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Warning

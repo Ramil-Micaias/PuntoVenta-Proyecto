@@ -1,4 +1,5 @@
-﻿using Datos;
+﻿using Microsoft.Data.SqlClient;
+using Datos;
 using Datos.Entidades;
 using Logica.Seguridad;
 using Seguridad;
@@ -110,8 +111,11 @@ namespace Logica
             {
                 return GestorBitacora.EstadoDeFila(usuarioDAO.ObtenerUsuarios(), "Id_Usuario", idUsuario);
             }
-            catch
+            catch (Exception ex)
             {
+                // el estado solo sirve para la bitacora: si no se puede leer se registra el error
+                // y la operacion sigue, pero sin el antes/despues
+                Errores.Registrar(ex);
                 return null;
             }
         }
@@ -215,7 +219,20 @@ namespace Logica
 
             string passwordHash = HashHelper.GenerarHashPassword(nombreUsuario, passwordTemporal);
 
-            int idUsuario = usuarioDAO.InsertarUsuarioCompleto(apellido, nombre, dni, correo, nombreUsuario, passwordHash, idRol);
+            int idUsuario;
+
+            try
+            {
+                idUsuario = usuarioDAO.InsertarUsuarioCompleto(apellido, nombre, dni, correo, nombreUsuario, passwordHash, idRol);
+            }
+            catch (SqlException ex)
+            {
+                // 2627 y 2601: la base rechazo un dato repetido (el DNI es unico)
+                if (ex.Number == 2627 || ex.Number == 2601)
+                    throw new ReglaNegocioException("El DNI ingresado ya se encuentra registrado en el sistema.");
+
+                throw;
+            }
 
             RegistrarHistorialPassword(idUsuario, passwordHash);
 
@@ -245,37 +262,37 @@ namespace Logica
         {
             if (string.IsNullOrWhiteSpace(apellido) || string.IsNullOrWhiteSpace(nombre) || string.IsNullOrWhiteSpace(dni)
                 || string.IsNullOrWhiteSpace(correo) || string.IsNullOrWhiteSpace(nombreUsuario) || idRol <= 0)
-                throw new Exception("Debe completar todos los campos obligatorios.");
+                throw new ReglaNegocioException("Debe completar todos los campos obligatorios.");
 
             if (ObtenerRoles().Select("Id_Rol = " + idRol).Length == 0)
-                throw new Exception("Debe elegir un rol válido.");
+                throw new ReglaNegocioException("Debe elegir un rol válido.");
 
             if (!Validaciones.EsNombreValido(apellido))
-                throw new Exception("El apellido solo puede tener letras y espacios (hasta 50 caracteres).");
+                throw new ReglaNegocioException("El apellido solo puede tener letras y espacios (hasta 50 caracteres).");
 
             if (!Validaciones.EsNombreValido(nombre))
-                throw new Exception("El nombre solo puede tener letras y espacios (hasta 50 caracteres).");
+                throw new ReglaNegocioException("El nombre solo puede tener letras y espacios (hasta 50 caracteres).");
 
             if (!Validaciones.EsDniValido(dni))
-                throw new Exception("El DNI debe tener 7 u 8 números, sin puntos.");
+                throw new ReglaNegocioException("El DNI debe tener 7 u 8 números, sin puntos.");
 
             if (!Validaciones.EsEmailValido(correo))
-                throw new Exception("El correo no es válido. Debe tener el formato nombre@dominio.com.");
+                throw new ReglaNegocioException("El correo no es válido. Debe tener el formato nombre@dominio.com.");
 
             if (!Validaciones.EsNombreUsuarioValido(nombreUsuario))
-                throw new Exception("El nombre de usuario debe tener entre 3 y 50 caracteres, sin espacios (letras, números, punto, guion o guion bajo).");
+                throw new ReglaNegocioException("El nombre de usuario debe tener entre 3 y 50 caracteres, sin espacios (letras, números, punto, guion o guion bajo).");
 
             if (usuarioDAO.ExisteDniEnOtroUsuario(dni.Trim(), idUsuario))
-                throw new Exception("Ya existe un usuario con el DNI ingresado.");
+                throw new ReglaNegocioException("Ya existe un usuario con el DNI ingresado.");
 
             if (idUsuario > 0 && usuarioDAO.ExisteDniDeOtraPersona(dni.Trim(), idUsuario))
-                throw new Exception("El DNI ingresado ya pertenece a otra persona registrada en el sistema.");
+                throw new ReglaNegocioException("El DNI ingresado ya pertenece a otra persona registrada en el sistema.");
 
             if (usuarioDAO.ExisteCorreoDeOtraPersona(correo.Trim(), dni.Trim(), idUsuario))
-                throw new Exception("El correo ingresado ya está registrado para otra persona.");
+                throw new ReglaNegocioException("El correo ingresado ya está registrado para otra persona.");
 
             if (usuarioDAO.ExisteNombreUsuario(nombreUsuario.Trim(), idUsuario))
-                throw new Exception("El nombre de usuario ya está en uso.");
+                throw new ReglaNegocioException("El nombre de usuario ya está en uso.");
         }
 
         public void DesactivarUsuario(int idUsuario)

@@ -64,7 +64,7 @@ namespace Vista
             }
             catch (Exception ex)
             {
-                MessageBox.Show(ex.Message, "Bitácora", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show(Errores.MensajeParaUsuario(ex), "Bitácora", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
         }
 
@@ -108,7 +108,7 @@ namespace Vista
             }
             catch (Exception ex)
             {
-                MessageBox.Show(ex.Message, "Bitácora", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show(Errores.MensajeParaUsuario(ex), "Bitácora", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
         }
 

@@ -151,7 +151,7 @@ namespace GU_Tercero
             }
             catch (Exception ex)
             {
-                MessageBox.Show("No se pudo iniciar la verificación en dos pasos: " + ex.Message, "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                MessageBox.Show("No se pudo iniciar la verificación en dos pasos: " + Errores.MensajeParaUsuario(ex), "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
                 return false;
             }
             finally
@@ -184,27 +184,14 @@ namespace GU_Tercero
 
         private void CargarLogo()
         {
-            try
-            {
-                string[] rutasPosibles = new string[]
-                {
-                    System.IO.Path.Combine(Application.StartupPath, "loguito trtansparente.png"),
-                    System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, @"..\..\..\loguito trtansparente.png"),
-                    System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, @"..\..\..\..\loguito trtansparente.png"),
-                    @"C:\Users\LanzceTest\Desktop\github isft\loguito trtansparente.png"
-                };
+            // el logo se copia junto al programa al compilar y al instalar
+            string ruta = System.IO.Path.Combine(Application.StartupPath, "logo_transparente.png");
 
-                foreach (string ruta in rutasPosibles)
-                {
-                    if (System.IO.File.Exists(ruta))
-                    {
-                        picLogo.Image = System.Drawing.Image.FromFile(ruta);
-                        picLogo.SizeMode = PictureBoxSizeMode.Zoom;
-                        break;
-                    }
-                }
+            if (System.IO.File.Exists(ruta))
+            {
+                picLogo.Image = System.Drawing.Image.FromFile(ruta);
+                picLogo.SizeMode = PictureBoxSizeMode.Zoom;
             }
-            catch { }
         }
 
         private void llb_OlvidoContraseña_LinkClicked(object sender, LinkLabelLinkClickedEventArgs e)

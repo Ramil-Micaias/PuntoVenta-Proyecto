@@ -70,7 +70,7 @@ namespace Vista
             {
                 cargando = false;
                 MessageBox.Show(
-                    "Error al cargar los datos de la orden: " + ex.Message,
+                    "Error al cargar los datos de la orden: " + Errores.MensajeParaUsuario(ex),
                     "Error",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Error
@@ -562,7 +562,7 @@ namespace Vista
             catch (Exception ex)
             {
                 MessageBox.Show(
-                    ex.Message,
+                    Errores.MensajeParaUsuario(ex),
                     "Atención",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Warning

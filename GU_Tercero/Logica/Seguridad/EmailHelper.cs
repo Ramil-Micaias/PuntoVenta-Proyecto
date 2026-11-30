@@ -49,19 +49,21 @@ namespace Seguridad
 
                 resultado.Enviado = true;
             }
+            // el detalle tecnico del servidor de correo se registra; al usuario se le muestra un mensaje claro
             catch (SmtpFailedRecipientsException ex)
             {
-                resultado.Error = "El servidor de correo rechazó el envío al usuario. " + ex.Message;
+                Logica.Errores.Registrar(ex);
+                resultado.Error = "El servidor de correo rechazó el envío a la dirección del usuario.";
             }
             catch (SmtpException ex)
             {
-                resultado.Error = ex.InnerException != null
-                    ? "No se pudo conectar con el servidor de correo. " + ex.Message + " Detalle: " + ex.InnerException.Message
-                    : "No se pudo conectar con el servidor de correo. " + ex.Message;
+                Logica.Errores.Registrar(ex);
+                resultado.Error = "No se pudo conectar con el servidor de correo.";
             }
             catch (Exception ex)
             {
-                resultado.Error = "Ocurrió un error inesperado al enviar el correo. " + ex.Message;
+                Logica.Errores.Registrar(ex);
+                resultado.Error = "Ocurrió un error inesperado al enviar el correo.";
             }
 
             return resultado;

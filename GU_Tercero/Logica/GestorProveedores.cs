@@ -24,7 +24,7 @@ namespace Logica
         public void ModificarProveedor(Proveedor proveedor)
         {
             if (proveedor.Id_Proveedor <= 0)
-                throw new Exception("Debe seleccionar un proveedor válido para modificar.");
+                throw new ReglaNegocioException("Debe seleccionar un proveedor válido para modificar.");
 
             ValidarProveedor(proveedor);
 
@@ -40,7 +40,7 @@ namespace Logica
         public void InactivarProveedor(int idProveedor)
         {
             if (idProveedor <= 0)
-                throw new Exception("Debe seleccionar un proveedor válido.");
+                throw new ReglaNegocioException("Debe seleccionar un proveedor válido.");
 
             var antes = GestorBitacora.EstadoDeFila(proveedoresDAO.ObtenerTodosProveedores(), "Id_Proveedor", idProveedor);
 
@@ -54,7 +54,7 @@ namespace Logica
         public void ActivarProveedor(int idProveedor)
         {
             if (idProveedor <= 0)
-                throw new Exception("Debe seleccionar un proveedor válido.");
+                throw new ReglaNegocioException("Debe seleccionar un proveedor válido.");
 
             DataTable todos = proveedoresDAO.ObtenerTodosProveedores();
             var antes = GestorBitacora.EstadoDeFila(todos, "Id_Proveedor", idProveedor);
@@ -66,7 +66,7 @@ namespace Logica
                     && fila["Activo"] != DBNull.Value && Convert.ToBoolean(fila["Activo"]);
 
                 if (otroActivo && string.Equals(fila["Razon_Social"]?.ToString(), razonSocial, StringComparison.OrdinalIgnoreCase))
-                    throw new Exception("Ya existe otro proveedor activo con la razón social \"" + razonSocial + "\".");
+                    throw new ReglaNegocioException("Ya existe otro proveedor activo con la razón social \"" + razonSocial + "\".");
             }
 
             proveedoresDAO.ReactivarProveedor(idProveedor);
@@ -94,20 +94,20 @@ namespace Logica
         private void ValidarProveedor(Proveedor proveedor)
         {
             if (proveedor == null)
-                throw new Exception("El proveedor no puede ser nulo.");
+                throw new ReglaNegocioException("El proveedor no puede ser nulo.");
 
             if (string.IsNullOrWhiteSpace(proveedor.Razon_Social))
-                throw new Exception("La razón social es obligatoria.");
+                throw new ReglaNegocioException("La razón social es obligatoria.");
 
             proveedor.Razon_Social = proveedor.Razon_Social.Trim();
 
             if (proveedor.Razon_Social.Length > 100)
-                throw new Exception("La razón social no puede exceder los 100 caracteres.");
+                throw new ReglaNegocioException("La razón social no puede exceder los 100 caracteres.");
 
             if (!string.IsNullOrWhiteSpace(proveedor.CUIT))
             {
                 if (!Validaciones.EsCuitValido(proveedor.CUIT, out string cuitNormalizado))
-                    throw new Exception("El CUIT no es válido. Debe tener 11 números (por ejemplo 30-12345678-9) y el dígito verificador correcto.");
+                    throw new ReglaNegocioException("El CUIT no es válido. Debe tener 11 números (por ejemplo 30-12345678-9) y el dígito verificador correcto.");
 
                 proveedor.CUIT = cuitNormalizado;
             }
@@ -120,10 +120,10 @@ namespace Logica
             {
                 proveedor.Telefono = proveedor.Telefono.Trim();
                 if (proveedor.Telefono.Length > 30)
-                    throw new Exception("El teléfono no puede exceder los 30 caracteres.");
+                    throw new ReglaNegocioException("El teléfono no puede exceder los 30 caracteres.");
 
                 if (!Validaciones.EsTelefonoValido(proveedor.Telefono))
-                    throw new Exception("El teléfono no es válido. Use solo números (puede llevar espacios, guiones, + o paréntesis) y entre 8 y 15 dígitos.");
+                    throw new ReglaNegocioException("El teléfono no es válido. Use solo números (puede llevar espacios, guiones, + o paréntesis) y entre 8 y 15 dígitos.");
             }
             else
             {
@@ -134,10 +134,10 @@ namespace Logica
             {
                 proveedor.Email = proveedor.Email.Trim();
                 if (proveedor.Email.Length > 100)
-                    throw new Exception("El email no puede exceder los 100 caracteres.");
+                    throw new ReglaNegocioException("El email no puede exceder los 100 caracteres.");
 
                 if (!Validaciones.EsEmailValido(proveedor.Email))
-                    throw new Exception("El email no es válido. Debe tener el formato nombre@dominio.com.");
+                    throw new ReglaNegocioException("El email no es válido. Debe tener el formato nombre@dominio.com.");
             }
             else
             {
@@ -148,7 +148,7 @@ namespace Logica
             {
                 proveedor.Direccion = proveedor.Direccion.Trim();
                 if (proveedor.Direccion.Length > 150)
-                    throw new Exception("La dirección no puede exceder los 150 caracteres.");
+                    throw new ReglaNegocioException("La dirección no puede exceder los 150 caracteres.");
             }
             else
             {

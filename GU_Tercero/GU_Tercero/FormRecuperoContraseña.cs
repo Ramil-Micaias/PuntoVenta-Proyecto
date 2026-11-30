@@ -282,7 +282,7 @@ namespace GU_Tercero
             catch (Exception ex)
             {
                 MessageBox.Show(
-                    "Ocurrió un error inesperado al recuperar la contraseña: " + ex.Message,
+                    "Ocurrió un error inesperado al recuperar la contraseña: " + Errores.MensajeParaUsuario(ex),
                     "Error",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Error);

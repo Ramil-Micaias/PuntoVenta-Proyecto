@@ -21,7 +21,7 @@ namespace Logica
         public void GuardarConfiguracion(ConfiguracionSistema configuracion)
         {
             if (configuracion.Cantidad_Preguntas < MINIMO_PREGUNTAS_RECUPERAR || configuracion.Cantidad_Preguntas > MAXIMO_PREGUNTAS_RECUPERAR)
-                throw new Exception("La cantidad de preguntas al recuperar debe ser " + MINIMO_PREGUNTAS_RECUPERAR + " o " + MAXIMO_PREGUNTAS_RECUPERAR + ".");
+                throw new ReglaNegocioException("La cantidad de preguntas al recuperar debe ser " + MINIMO_PREGUNTAS_RECUPERAR + " o " + MAXIMO_PREGUNTAS_RECUPERAR + ".");
 
             var antes = GestorBitacora.EstadoDeObjeto(configuracionDAO.ObtenerConfiguracion());
 
