@@ -302,15 +302,13 @@ namespace Vista
             int cantidadActual = existente == null ? 0 : Convert.ToInt32(existente["Cantidad"]);
             int cantidadTotal = cantidadActual + cantidad;
 
-            if (cantidadTotal > stockDisponible)
+            try
             {
-                MessageBox.Show(
-                    "Stock insuficiente para \"" + producto + "\".\n" +
-                    "Stock disponible: " + stockDisponible + " unidades. Cantidad solicitada: " + cantidadTotal + ".",
-                    "Atención",
-                    MessageBoxButtons.OK,
-                    MessageBoxIcon.Warning
-                );
+                CalculosOperacion.ValidarStock(producto, stockDisponible, cantidadTotal);
+            }
+            catch (ReglaNegocioException ex)
+            {
+                MessageBox.Show(ex.Message, "Atención", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
 
@@ -322,13 +320,13 @@ namespace Vista
                 nuevo["Producto"] = producto;
                 nuevo["Cantidad"] = cantidad;
                 nuevo["Precio_Unitario"] = precio;
-                nuevo["Subtotal"] = cantidad * precio;
+                nuevo["Subtotal"] = CalculosOperacion.CalcularSubtotal(cantidad, precio);
                 carrito.Rows.Add(nuevo);
             }
             else
             {
                 existente["Cantidad"] = cantidadTotal;
-                existente["Subtotal"] = cantidadTotal * precio;
+                existente["Subtotal"] = CalculosOperacion.CalcularSubtotal(cantidadTotal, precio);
             }
 
             ActualizarResumen();
@@ -362,19 +360,11 @@ namespace Vista
 
         private void ActualizarResumen()
         {
-            decimal subtotal = 0;
-            int unidades = 0;
-
-            foreach (DataRow item in carrito.Rows)
-            {
-                subtotal += Convert.ToDecimal(item["Subtotal"]);
-                unidades += Convert.ToInt32(item["Cantidad"]);
-            }
-
-            decimal descuento = Venta.CalcularDescuento(subtotal, numDescuento.Value);
+            decimal subtotal = CalculosOperacion.SumarImportes(carrito, "Subtotal");
+            int unidades = CalculosOperacion.SumarCantidades(carrito, "Cantidad");
 
             lblSubtotalValor.Text = FormatoMoneda(subtotal);
-            lblTotalNeto.Text = FormatoMoneda(subtotal - descuento);
+            lblTotalNeto.Text = FormatoMoneda(CalculosOperacion.CalcularTotalNeto(subtotal, numDescuento.Value));
             lblResumenCarrito.Text = "Artículos: " + unidades + "   Subtotal: " + FormatoMoneda(subtotal);
 
             ActualizarPagos();
@@ -382,26 +372,13 @@ namespace Vista
 
         private decimal CalcularTotalNeto()
         {
-            decimal subtotal = 0;
-
-            foreach (DataRow item in carrito.Rows)
-            {
-                subtotal += Convert.ToDecimal(item["Subtotal"]);
-            }
-
-            return subtotal - Venta.CalcularDescuento(subtotal, numDescuento.Value);
+            decimal subtotal = CalculosOperacion.SumarImportes(carrito, "Subtotal");
+            return CalculosOperacion.CalcularTotalNeto(subtotal, numDescuento.Value);
         }
 
         private decimal CalcularTotalPagado()
         {
-            decimal pagado = 0;
-
-            foreach (DataRow pago in pagos.Rows)
-            {
-                pagado += Convert.ToDecimal(pago["Importe"]);
-            }
-
-            return pagado;
+            return CalculosOperacion.SumarImportes(pagos, "Importe");
         }
 
         private void ActualizarPagos()
@@ -413,7 +390,7 @@ namespace Vista
                 return;
             }
 
-            decimal falta = CalcularTotalNeto() - CalcularTotalPagado();
+            decimal falta = CalculosOperacion.CalcularFalta(CalcularTotalNeto(), CalcularTotalPagado());
 
             if (falta > 0)
             {
@@ -446,7 +423,7 @@ namespace Vista
                 return;
             }
 
-            decimal falta = CalcularTotalNeto() - CalcularTotalPagado();
+            decimal falta = CalculosOperacion.CalcularFalta(CalcularTotalNeto(), CalcularTotalPagado());
 
             if (falta <= 0)
             {
@@ -458,23 +435,20 @@ namespace Vista
 
             if (txtImportePago.Text.Trim().Length > 0)
             {
-                if (!IntentarParsearDecimal(txtImportePago.Text, out importe) || importe <= 0)
+                if (!IntentarParsearDecimal(txtImportePago.Text, out importe))
                 {
                     MessageBox.Show("Ingrese un importe mayor a cero.", "Atención", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                     txtImportePago.Focus();
                     return;
                 }
 
-                importe = Math.Round(importe, 2, MidpointRounding.AwayFromZero);
-
-                if (importe > falta)
+                try
                 {
-                    MessageBox.Show(
-                        "El importe supera lo que falta pagar (" + FormatoMoneda(falta) + ").",
-                        "Atención",
-                        MessageBoxButtons.OK,
-                        MessageBoxIcon.Warning
-                    );
+                    importe = CalculosOperacion.ValidarImportePago(importe, falta);
+                }
+                catch (ReglaNegocioException ex)
+                {
+                    MessageBox.Show(ex.Message, "Atención", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                     txtImportePago.Focus();
                     return;
                 }
@@ -597,15 +571,13 @@ namespace Vista
 
             decimal totalNeto = CalcularTotalNeto();
 
-            if (pagos.Rows.Count > 0 && CalcularTotalPagado() != totalNeto)
+            try
             {
-                MessageBox.Show(
-                    "La suma de los pagos (" + FormatoMoneda(CalcularTotalPagado()) + ") no coincide con el total de la venta (" + FormatoMoneda(totalNeto) + ").\n" +
-                    "Agregue o quite pagos (doble clic en un pago para quitarlo).",
-                    "Atención",
-                    MessageBoxButtons.OK,
-                    MessageBoxIcon.Warning
-                );
+                CalculosOperacion.ValidarPagosCompletos(pagos.Rows.Count, totalNeto, CalcularTotalPagado(), "venta");
+            }
+            catch (ReglaNegocioException ex)
+            {
+                MessageBox.Show(ex.Message, "Atención", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
 

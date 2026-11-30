@@ -384,17 +384,17 @@ namespace Vista
                 cantidadTotal += Convert.ToInt32(existente["Cantidad"]);
             }
 
+            // lo que ya estaba cargado en la orden cuenta como disponible (ya se desconto del stock)
             int disponible = Convert.ToInt32(fila["Stock_Actual"]) + CantidadOriginal(idProducto);
+            string repuesto = QuitarStockDelNombre(Convert.ToString(fila["Producto"]) ?? string.Empty);
 
-            if (cantidadTotal > disponible)
+            try
             {
-                MessageBox.Show(
-                    "No hay stock suficiente de ese repuesto.\n" +
-                    "Disponible: " + disponible + " unidades. Cantidad pedida: " + cantidadTotal + ".",
-                    "Atención",
-                    MessageBoxButtons.OK,
-                    MessageBoxIcon.Warning
-                );
+                CalculosOperacion.ValidarStock(repuesto, disponible, cantidadTotal);
+            }
+            catch (ReglaNegocioException ex)
+            {
+                MessageBox.Show(ex.Message, "Atención", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
 
@@ -402,17 +402,17 @@ namespace Vista
             {
                 DataRow nuevo = repuestos.NewRow();
                 nuevo["Id_Producto"] = idProducto;
-                nuevo["Repuesto"] = QuitarStockDelNombre(Convert.ToString(fila["Producto"]) ?? string.Empty);
+                nuevo["Repuesto"] = repuesto;
                 nuevo["Cantidad"] = cantidad;
                 nuevo["Precio_Unitario"] = precio;
-                nuevo["Subtotal"] = cantidad * precio;
+                nuevo["Subtotal"] = CalculosOperacion.CalcularSubtotal(cantidad, precio);
                 repuestos.Rows.Add(nuevo);
             }
             else
             {
                 existente["Cantidad"] = cantidadTotal;
                 existente["Precio_Unitario"] = precio;
-                existente["Subtotal"] = cantidadTotal * precio;
+                existente["Subtotal"] = CalculosOperacion.CalcularSubtotal(cantidadTotal, precio);
             }
 
             numCantidad.Value = 1;
@@ -463,15 +463,10 @@ namespace Vista
 
         private void ActualizarTotales()
         {
-            decimal totalRepuestos = 0;
-
-            foreach (DataRow item in repuestos.Rows)
-            {
-                totalRepuestos += Convert.ToDecimal(item["Subtotal"]);
-            }
+            decimal totalRepuestos = CalculosOperacion.SumarImportes(repuestos, "Subtotal");
 
             lblRepuestosValor.Text = FormatoMoneda(totalRepuestos);
-            lblTotalValor.Text = FormatoMoneda(totalRepuestos + ManoDeObra());
+            lblTotalValor.Text = FormatoMoneda(GestorTaller.CalcularTotalOrden(totalRepuestos, ManoDeObra()));
         }
 
         private void GuardarOrden()

@@ -16,6 +16,12 @@ namespace Logica
         public const string ESTADO_ENTREGADO = "ENTREGADO";
         public const string ESTADO_CANCELADO = "CANCELADO";
 
+        // total del presupuesto: repuestos mas mano de obra
+        public static decimal CalcularTotalOrden(decimal totalRepuestos, decimal manoDeObra)
+        {
+            return totalRepuestos + manoDeObra;
+        }
+
         // una orden entregada o cancelada ya no se puede modificar
         public static bool EstaCerrada(string codigoEstado)
         {
